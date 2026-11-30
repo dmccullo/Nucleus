@@ -22,6 +22,9 @@ final class LineNumberRuler: NSRulerView {
         super.init(scrollView: scrollView, orientation: .verticalRuler)
         clientView = textView
         ruleThickness = 44
+        // Since macOS 14 views don't clip to their bounds by default; without this the
+        // gutter's background fill paints over the text view (and neighbouring panels).
+        clipsToBounds = true
     }
 
     required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -39,7 +42,7 @@ final class LineNumberRuler: NSRulerView {
 
     override func drawHashMarksAndLabels(in rect: NSRect) {
         fillColor.setFill()
-        rect.fill()
+        bounds.intersection(rect).fill()
 
         guard let tv = clientView as? NSTextView,
               let lm = tv.layoutManager, let tc = tv.textContainer else { return }
