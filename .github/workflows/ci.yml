@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      - name: Bundle app
+        run: scripts/bundle.sh "0.0.0-${GITHUB_SHA::7}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nucleus.app
+          path: dist/Nucleus.app

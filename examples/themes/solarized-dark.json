@@ -1,0 +1,35 @@
+{
+  "name": "Solarized Dark",
+  "isDark": true,
+  "ui": {
+    "background": "#002B36",
+    "foreground": "#93A1A1",
+    "sidebar": "#073642",
+    "gutter": "#002B36",
+    "gutterText": "#586E75",
+    "selection": "#0A4D5C",
+    "currentLine": "#073642",
+    "cursor": "#D33682",
+    "tabActive": "#002B36",
+    "tabInactive": "#073642",
+    "border": "#00212B",
+    "accent": "#268BD2",
+    "gitAdded": "#859900",
+    "gitModified": "#B58900",
+    "gitDeleted": "#DC322F"
+  },
+  "syntax": {
+    "keyword": "#859900",
+    "string": "#2AA198",
+    "comment": "#586E75",
+    "number": "#D33682",
+    "type": "#B58900",
+    "function": "#268BD2",
+    "constant": "#CB4B16",
+    "operator": "#93A1A1",
+    "tag": "#268BD2",
+    "attribute": "#B58900",
+    "variable": "#CB4B16",
+    "punctuation": "#93A1A1"
+  }
+}

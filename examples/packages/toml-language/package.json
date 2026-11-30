@@ -1,0 +1,6 @@
+{
+  "name": "toml-language",
+  "version": "1.0.0",
+  "description": "TOML syntax highlighting — an example of a code-free, grammar-only package.",
+  "grammars": ["grammars/toml.json"]
+}

@@ -1,0 +1,56 @@
+# Architecture
+
+Nucleus has two layers.
+
+```
+┌──────────────────────────────── NucleusApp (macOS) ────────────────────────────────┐
+│  SwiftUI shell                AppKit editor               JavaScriptCore packages  │
+│  ContentView, FileTreeView,   EditorController (1/tab)    PackageManager           │
+│  TabBar, CommandPalette,      CodeTextView (NSTextView)   `nucleus.*` JS API       │
+│  GitPanel, StatusBar          LineNumberRuler (gutter)                             │
+│                  ╲                    │                    ╱                        │
+│                   ╲── Workspace (ObservableObject, @MainActor) ──╱                  │
+└──────────────────────────────────────┬─────────────────────────────────────────────┘
+                                       │
+┌──────────────────────────── NucleusCore (macOS + iOS) ─────────────────────────────┐
+│  Settings · Theme · Grammar/GrammarRegistry · Highlighter · GitParser/GitRepository │
+│  CommandRegistry · FuzzyMatch · TextEditing                                         │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+## Why native?
+
+Atom's main weakness was Electron: slow start-up, heavy memory use, and typing that lagged on big files. Nucleus uses `NSTextView` for text, so it gets native input methods, accessibility, spell-check plumbing, the system find bar and smooth scrolling without extra work. Packages run in JavaScriptCore, which ships with macOS, so Nucleus keeps Atom's hackability without bundling a browser.
+
+## NucleusCore
+
+`NucleusCore` contains only Foundation code. It's unit-tested and also compiles for iOS, so an iPad editor can share it later.
+
+- **Settings**: `Codable` with per-key defaults, so a config file can be as short as `{ "theme": "One Light" }`.
+- **Theme**: hex colours for the UI chrome and syntax scopes. Scopes fall back from the most specific name to the least, e.g. `keyword.control` → `keyword` → foreground.
+- **Grammar / Highlighter**: an ordered list of regex rules. Earlier rules claim their ranges, so the word `let` inside a string or comment is never coloured as a keyword. Patterns are compiled once per grammar, and a pattern that fails to compile is skipped rather than crashing the editor. Tokens use UTF-16 `NSRange`s so they map directly onto TextKit.
+- **Git**: `GitRunner` shells out to the system `git`. `GitParser` handles `status --porcelain=v1 -z` output and `diff -U0` hunk headers. For the gutter, `GitRepository.lineChanges(for:bufferText:)` writes the HEAD version and the *unsaved* buffer to temporary files and runs `git diff --no-index`, so the markers update as you type.
+- **Commands**: every action, built-in or from a package, is an `EditorCommand` with an Atom-style id such as `editor:toggle-line-comments`. The palette is a fuzzy search over the registry.
+
+## NucleusApp
+
+- **Workspace** is the single source of truth for the window: project folder, file tree, open documents, settings, themes, git state and notifications. It's `@MainActor`. Slow work (walking the file tree, running git) happens in `Task.detached`, and the results are published back on the main actor.
+- **EditorController** owns one document's text stack: an explicit TextKit 1 stack (`NSTextStorage` → `NSLayoutManager` → `NSTextContainer` → `CodeTextView`) inside an `NSScrollView` with a `LineNumberRuler`. Controllers are cached on their documents, so switching tabs keeps undo history, the selection and the scroll position.
+- **Highlighting** runs off the main thread on every edit. A version counter drops stale results. Colours go in as *temporary attributes* on the layout manager, which means no re-layout, no undo entries, and nothing saved to disk. Highlighting is skipped while an input method is composing text.
+- **EditorStatus** is a separate small `ObservableObject` for the caret position, so moving the cursor only re-renders the status bar.
+
+## Packages
+
+`PackageManager` scans `~/.nucleus/packages/*/package.json`. For each package it:
+
+1. registers any `grammars` and `themes` JSON files the manifest lists,
+2. evaluates `main` (default `index.js`) in a fresh `JSContext` that has `module`, `exports`, `console` and `nucleus` defined,
+3. calls `module.exports.activate()`.
+
+**Packages: Reload All** calls `deactivate()` on each package, removes that package's commands, and loads everything again. JavaScript exceptions appear as error notifications. See [PACKAGES.md](PACKAGES.md).
+
+## Known limitations and next steps
+
+- The regex highlighter re-scans the whole buffer on each edit. That's fine for typical source files. Files over 2 MB aren't highlighted. The plan is to move to tree-sitter for incremental parsing.
+- The gutter uses TextKit 1 glyph APIs. A TextKit 2 port should come with the tree-sitter work.
+- There's one window per app instance. Multi-window support means moving `Workspace` into a per-window `@StateObject`.

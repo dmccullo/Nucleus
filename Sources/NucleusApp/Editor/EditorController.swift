@@ -1,0 +1,303 @@
+// Copyright (C) 2026 The Nucleus Contributors. GPL-3.0-or-later.
+
+import AppKit
+import NucleusCore
+
+/// Owns the AppKit text stack for one document: scroll view, text view, gutter,
+/// syntax highlighting and the live git diff. One per open tab.
+@MainActor
+final class EditorController: NSObject, NSTextViewDelegate {
+    let scrollView: NSScrollView
+    let textView: CodeTextView
+    let ruler: LineNumberRuler
+    /// In a hand-built TextKit 1 stack nothing else retains the storage, so we must.
+    private let storage: NSTextStorage
+
+    private weak var document: EditorDocument?
+    private weak var workspace: Workspace?
+    private var highlighter: Highlighter?
+    private var scopeColors: [String: NSColor] = [:]
+    private var appliedTheme: Theme?
+    private var appliedSettings: EditorSettings?
+    /// Each tab gets its own undo stack (NSTextView would otherwise share the window's).
+    private let undoStack = UndoManager()
+    private var highlightVersion = 0
+    private var gitTask: Task<Void, Never>?
+    private(set) var lineStarts: [Int] = [0]
+
+    init(document: EditorDocument, workspace: Workspace) {
+        self.document = document
+        self.workspace = workspace
+
+        // Explicit TextKit 1 stack: predictable glyph APIs for the gutter.
+        // (Roadmap: migrate to TextKit 2 once the gutter is ported.)
+        let textStorage = NSTextStorage()
+        let layoutManager = NSLayoutManager()
+        textStorage.addLayoutManager(layoutManager)
+        storage = textStorage
+        let container = NSTextContainer(size: NSSize(width: CGFloat.greatestFiniteMagnitude,
+                                                     height: CGFloat.greatestFiniteMagnitude))
+        layoutManager.addTextContainer(container)
+        let scroll = NSScrollView()
+        let text = CodeTextView(frame: .zero, textContainer: container)
+        scrollView = scroll
+        textView = text
+        ruler = LineNumberRuler(scrollView: scroll, textView: text)
+
+        super.init()
+
+        textView.isRichText = false
+        textView.importsGraphics = false
+        textView.allowsUndo = true
+        textView.usesFindBar = true                // ⌘F / ⌘⌥F find & replace bar
+        textView.isIncrementalSearchingEnabled = true
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticTextReplacementEnabled = false
+        textView.isAutomaticSpellingCorrectionEnabled = false
+        textView.isContinuousSpellCheckingEnabled = false
+        textView.isGrammarCheckingEnabled = false
+        textView.smartInsertDeleteEnabled = false
+        textView.isVerticallyResizable = true
+        textView.minSize = .zero
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textView.textContainerInset = NSSize(width: 6, height: 8)
+        textView.drawsBackground = true
+        textView.string = document.text
+        textView.delegate = self
+
+        scrollView.documentView = textView
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.drawsBackground = true
+        scrollView.verticalRulerView = ruler
+        scrollView.hasVerticalRuler = true
+        scrollView.rulersVisible = true
+
+        scrollView.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(viewportChanged(_:)),
+            name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
+
+        setGrammar(document.grammar)
+        refreshLineStarts()
+    }
+
+    var currentText: String { textView.string }
+
+    // MARK: Appearance
+
+    func apply(theme: Theme, settings: EditorSettings) {
+        guard theme != appliedTheme || settings != appliedSettings else { return }
+        let wrapChanged = settings.wrapLines != appliedSettings?.wrapLines
+        appliedTheme = theme
+        appliedSettings = settings
+
+        let font = EditorFont.resolve(name: settings.fontName, size: settings.fontSize)
+        let fg = NSColor(hex: theme.ui.foreground)
+        let bg = NSColor(hex: theme.ui.background)
+
+        let paragraph = NSMutableParagraphStyle()
+        let charWidth = (" " as NSString).size(withAttributes: [.font: font]).width
+        paragraph.tabStops = []
+        paragraph.defaultTabInterval = charWidth * CGFloat(max(1, settings.tabWidth))
+
+        textView.font = font
+        textView.textColor = fg
+        textView.backgroundColor = bg
+        textView.insertionPointColor = NSColor(hex: theme.ui.cursor)
+        textView.selectedTextAttributes = [.backgroundColor: NSColor(hex: theme.ui.selection)]
+        textView.defaultParagraphStyle = paragraph
+        textView.typingAttributes = [.font: font, .foregroundColor: fg, .paragraphStyle: paragraph]
+        textView.currentLineColor = settings.highlightCurrentLine ? NSColor(hex: theme.ui.currentLine) : nil
+        textView.tabWidth = settings.tabWidth
+        textView.insertSpaces = settings.insertSpaces
+        textView.enclosingScrollView?.scrollerKnobStyle = theme.isDark ? .light : .dark
+        scrollView.backgroundColor = bg
+
+        if let storage = textView.textStorage, storage.length > 0 {
+            let full = NSRange(location: 0, length: storage.length)
+            storage.beginEditing()
+            storage.addAttributes([.font: font, .foregroundColor: fg, .paragraphStyle: paragraph], range: full)
+            storage.endEditing()
+        }
+
+        ruler.labelFont = .monospacedDigitSystemFont(ofSize: max(9, font.pointSize - 2), weight: .regular)
+        ruler.labelColor = NSColor(hex: theme.ui.gutterText)
+        ruler.currentLabelColor = fg
+        ruler.fillColor = NSColor(hex: theme.ui.gutter)
+        ruler.addedColor = NSColor(hex: theme.ui.gitAdded)
+        ruler.modifiedColor = NSColor(hex: theme.ui.gitModified)
+        ruler.deletedColor = NSColor(hex: theme.ui.gitDeleted)
+        ruler.showGitMarkers = settings.showGitGutter
+        scrollView.rulersVisible = settings.showLineNumbers
+        ruler.updateThickness()
+
+        scopeColors = [:]
+        for scope in ["keyword", "string", "comment", "number", "type", "function",
+                      "constant", "operator", "tag", "attribute", "variable", "punctuation"] {
+            scopeColors[scope] = NSColor(hex: theme.color(forScope: scope))
+        }
+
+        if wrapChanged { applyWrap(settings.wrapLines) }
+        ruler.needsDisplay = true
+        textView.needsDisplay = true
+        scheduleHighlight()
+    }
+
+    private func applyWrap(_ wrap: Bool) {
+        guard let container = textView.textContainer else { return }
+        let huge = CGFloat.greatestFiniteMagnitude
+        if wrap {
+            scrollView.hasHorizontalScroller = false
+            textView.isHorizontallyResizable = false
+            textView.autoresizingMask = [.width]
+            container.widthTracksTextView = true
+            let width = scrollView.contentSize.width
+            textView.setFrameSize(NSSize(width: width, height: textView.frame.height))
+            container.containerSize = NSSize(width: width, height: huge)
+        } else {
+            scrollView.hasHorizontalScroller = true
+            textView.isHorizontallyResizable = true
+            textView.autoresizingMask = []
+            container.widthTracksTextView = false
+            container.containerSize = NSSize(width: huge, height: huge)
+        }
+    }
+
+    func setGrammar(_ grammar: Grammar?) {
+        highlighter = grammar.map(Highlighter.init(grammar:))
+        scheduleHighlight()
+    }
+
+    // MARK: NSTextViewDelegate
+
+    func undoManager(for view: NSTextView) -> UndoManager? { undoStack }
+
+    func textDidChange(_ notification: Notification) {
+        document?.isDirty = true
+        refreshLineStarts()
+        scheduleHighlight()
+        scheduleGitDiff()
+        ruler.needsDisplay = true
+    }
+
+    func textViewDidChangeSelection(_ notification: Notification) {
+        reportCursor()
+        ruler.needsDisplay = true
+    }
+
+    @objc private func viewportChanged(_ note: Notification) {
+        ruler.needsDisplay = true
+    }
+
+    func didBecomeActive() {
+        reportCursor()
+        scheduleGitDiff(immediately: true)
+    }
+
+    private func reportCursor() {
+        let loc = textView.selectedRange().location
+        let index = TextEditing.lineIndex(for: loc, lineStarts: lineStarts)
+        workspace?.status.line = index + 1
+        workspace?.status.column = loc - lineStarts[index] + 1
+        workspace?.status.selectionLength = textView.selectedRange().length
+    }
+
+    private func refreshLineStarts() {
+        lineStarts = TextEditing.lineStarts(of: textView.string)
+        ruler.lineStarts = lineStarts
+        ruler.updateThickness()
+    }
+
+    // MARK: Syntax highlighting
+
+    private func scheduleHighlight() {
+        highlightVersion += 1
+        let version = highlightVersion
+        guard let highlighter else {
+            if let lm = textView.layoutManager, let len = textView.textStorage?.length {
+                lm.removeTemporaryAttribute(.foregroundColor, forCharacterRange: NSRange(location: 0, length: len))
+            }
+            return
+        }
+        let text = textView.string
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let tokens = highlighter.tokens(in: text)
+            await self?.applyTokens(tokens, version: version)
+        }
+    }
+
+    private func applyTokens(_ tokens: [Token], version: Int) {
+        // Stale result (user kept typing) or IME composition in progress: skip.
+        guard version == highlightVersion, !textView.hasMarkedText(),
+              let lm = textView.layoutManager, let storage = textView.textStorage else { return }
+        let length = storage.length
+        // Temporary attributes: no re-layout, no undo entries, never saved.
+        lm.removeTemporaryAttribute(.foregroundColor, forCharacterRange: NSRange(location: 0, length: length))
+        for token in tokens where NSMaxRange(token.range) <= length {
+            let base = token.scope.split(separator: ".").first.map(String.init) ?? token.scope
+            if let color = scopeColors[token.scope] ?? scopeColors[base] {
+                lm.addTemporaryAttribute(.foregroundColor, value: color, forCharacterRange: token.range)
+            }
+        }
+    }
+
+    // MARK: Git gutter
+
+    private func scheduleGitDiff(immediately: Bool = false) {
+        gitTask?.cancel()
+        guard let repo = workspace?.repo, let url = document?.url else {
+            ruler.lineChanges = []
+            return
+        }
+        let text = textView.string
+        gitTask = Task { [weak self] in
+            if !immediately { try? await Task.sleep(nanoseconds: 400_000_000) }
+            if Task.isCancelled { return }
+            let changes = await Task.detached(priority: .utility) {
+                repo.lineChanges(for: url, bufferText: text)
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            self.document?.lineChanges = changes
+            self.ruler.lineChanges = changes
+            self.ruler.needsDisplay = true
+        }
+    }
+
+    // MARK: Editing commands (used by the command palette and packages)
+
+    func replace(_ range: NSRange, with text: String, select: NSRange? = nil) {
+        textView.insertText(text, replacementRange: range)
+        if let select { textView.setSelectedRange(select) }
+    }
+
+    func toggleLineComment() {
+        guard let token = document?.grammar?.lineComment else { NSSound.beep(); return }
+        let (replacement, range) = TextEditing.toggleLineComment(
+            in: textView.string, range: textView.selectedRange(), token: token)
+        replace(range, with: replacement,
+                select: NSRange(location: range.location, length: (replacement as NSString).length))
+    }
+
+    func duplicateLines() {
+        let (replacement, range) = TextEditing.duplicateLines(in: textView.string, range: textView.selectedRange())
+        replace(range, with: replacement)
+    }
+
+    func goToLine(_ line: Int) {
+        let index = max(0, min(line - 1, lineStarts.count - 1))
+        let range = NSRange(location: lineStarts[index], length: 0)
+        textView.setSelectedRange(range)
+        textView.scrollRangeToVisible(range)
+        textView.window?.makeFirstResponder(textView)
+    }
+
+    var selectedText: String {
+        (textView.string as NSString).substring(with: textView.selectedRange())
+    }
+
+    func insertAtCursor(_ text: String) { replace(textView.selectedRange(), with: text) }
+
+    func focus() { textView.window?.makeFirstResponder(textView) }
+}

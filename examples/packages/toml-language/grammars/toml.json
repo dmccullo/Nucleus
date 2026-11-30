@@ -1,0 +1,16 @@
+{
+  "name": "TOML",
+  "fileExtensions": ["toml"],
+  "fileNames": ["Cargo.lock"],
+  "lineComment": "#",
+  "rules": [
+    { "scope": "comment", "pattern": "#[^\\n]*" },
+    { "scope": "string", "pattern": "\"\"\"[\\s\\S]*?\"\"\"" },
+    { "scope": "string", "pattern": "\"(?:[^\"\\\\\\n]|\\\\.)*\"" },
+    { "scope": "string", "pattern": "'[^'\\n]*'" },
+    { "scope": "keyword", "pattern": "(?m)^\\s*\\[\\[?[^\\]\\n]+\\]\\]?" },
+    { "scope": "attribute", "pattern": "(?m)^\\s*([A-Za-z0-9_.-]+)\\s*=", "group": 1 },
+    { "scope": "constant", "pattern": "\\b(?:true|false)\\b" },
+    { "scope": "number", "pattern": "\\b\\d[\\d_]*(?:\\.\\d+)?\\b" }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "word-count",
+  "version": "1.0.0",
+  "description": "Counts words, lines and characters in the current file or selection.",
+  "main": "index.js"
+}

@@ -1,0 +1,97 @@
+# Nucleus
+
+**A hackable, native text editor for macOS: the spirit of Atom, rebuilt in Swift.**
+
+Atom showed that an editor could be friendly, good-looking and endlessly hackable. It was also built on Electron, and GitHub retired it in December 2022. Nucleus keeps what people loved about Atom (the command palette, the tree view, One Dark, the git gutter, JSON config and JavaScript packages) and drops the browser engine. It's SwiftUI and AppKit on top, with JavaScriptCore for packages. There's no Node and no Chromium.
+
+> Nucleus is an independent project. It isn't affiliated with GitHub or the Atom project, and it contains none of Atom's code.
+
+## Features (v0.1)
+
+| | |
+|---|---|
+| **Editor** | Tabs that keep undo history and scroll position, syntax highlighting for 14 languages, auto-indent, soft tabs, current-line highlight, soft wrap, native find & replace (⌘F / ⌥⌘F) |
+| **Navigation** | Command palette (⇧⌘P), fuzzy file finder (⌘P), go to line (⌃G), resizable tree view (⌘\\) |
+| **Git** | Live gutter markers that diff the *unsaved* buffer against HEAD, a changes panel (⌃9), stage/unstage, commit (⌘↩), branch shown in the status bar, coloured file badges in the tree |
+| **Themes** | One Dark and One Light built in, plus JSON themes in `~/.nucleus/themes/` |
+| **Settings** | `~/.nucleus/config.json`, which reloads as soon as you save it from inside Nucleus, plus a Settings window (⌘,) |
+| **Packages** | JavaScript packages in `~/.nucleus/packages/` with an Atom-style `module.exports = { activate() {} }` API. Packages can also add grammars or themes without writing any code |
+
+## Getting started
+
+Requirements: macOS 14 Sonoma or later, Xcode 15.3 or later (Swift 5.9+).
+
+```bash
+git clone https://github.com/<you>/nucleus.git
+cd nucleus
+swift run Nucleus .            # open the current folder
+```
+
+To work on it in Xcode, run `open Package.swift`, choose the **Nucleus** scheme and press ⌘R.
+
+To build a standalone, ad-hoc-signed `Nucleus.app`:
+
+```bash
+scripts/bundle.sh 0.1.0        # → dist/Nucleus.app
+```
+
+## Try a package
+
+```bash
+mkdir -p ~/.nucleus/packages ~/.nucleus/themes
+cp -R examples/packages/* ~/.nucleus/packages/
+cp examples/themes/*.json ~/.nucleus/themes/
+```
+
+Restart Nucleus, or run **Packages: Reload All** from the palette. Then run **Word Count: Show**. The `toml-language` example adds TOML highlighting with no code at all.
+
+See [docs/PACKAGES.md](docs/PACKAGES.md) for the full API.
+
+## Keyboard shortcuts
+
+| Action | Shortcut |
+|---|---|
+| Command palette | ⇧⌘P |
+| Go to file | ⌘P |
+| Go to line | ⌃G |
+| Toggle tree view | ⌘\\ |
+| Toggle git panel | ⌃9 |
+| Toggle line comments | ⌘/ |
+| Duplicate lines | ⇧⌘D |
+| Find / Replace | ⌘F / ⌥⌘F |
+| Next / previous tab | ⌃⇥ / ⌃⇧⇥ |
+| Font size | ⌘= / ⌘- / ⌘0 |
+| Commit (git panel) | ⌘↩ |
+
+## Roadmap
+
+- [ ] **tree-sitter** highlighting (incremental, structural), replacing the regex engine behind the same `Grammar` API
+- [ ] **TextKit 2** migration for very large files
+- [ ] Split panes and multiple windows
+- [ ] Multiple cursors
+- [ ] Project-wide find and replace
+- [ ] **LSP** client: autocomplete, go to definition, diagnostics
+- [ ] Package registry and an in-app package browser
+- [ ] Keymap file (`~/.nucleus/keymap.json`)
+- [ ] Integrated terminal
+- [ ] **iPad** app reusing `NucleusCore`, which already builds for iOS
+
+## Project layout
+
+```
+Sources/NucleusCore/   Platform-neutral engine: settings, themes, grammars, highlighter, git, commands
+Sources/NucleusApp/    macOS app: SwiftUI shell, AppKit editor, JavaScriptCore packages
+Tests/                 Unit tests for NucleusCore
+examples/              Sample packages and themes
+docs/                  Architecture and package API
+```
+
+There's more detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Nucleus is free software, released under the [GNU General Public License v3.0 or later](LICENSE). You may use, study, share and modify it. If you distribute a modified version, you must release your changes under the same license.
