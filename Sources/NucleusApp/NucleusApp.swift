@@ -104,7 +104,7 @@ struct NucleusCommands: Commands {
                 .keyboardShortcut("d", modifiers: [.command, .shift])
         }
 
-        CommandGroup(after: .sidebar) {
+        CommandGroup(replacing: .sidebar) {
             Button("Toggle Tree View") { run("tree-view:toggle") }
                 .keyboardShortcut("\\")
             Button("Toggle Git Panel") { run("github:toggle-git-panel") }

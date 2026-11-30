@@ -75,9 +75,13 @@ final class EditorController: NSObject, NSTextViewDelegate {
         scrollView.rulersVisible = true
 
         scrollView.contentView.postsBoundsChangedNotifications = true
+        scrollView.contentView.postsFrameChangedNotifications = true
         NotificationCenter.default.addObserver(
             self, selector: #selector(viewportChanged(_:)),
             name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(viewportResized(_:)),
+            name: NSView.frameDidChangeNotification, object: scrollView.contentView)
 
         setGrammar(document.grammar)
         refreshLineStarts()
@@ -153,9 +157,7 @@ final class EditorController: NSObject, NSTextViewDelegate {
             textView.isHorizontallyResizable = false
             textView.autoresizingMask = [.width]
             container.widthTracksTextView = true
-            let width = scrollView.contentSize.width
-            textView.setFrameSize(NSSize(width: width, height: textView.frame.height))
-            container.containerSize = NSSize(width: width, height: huge)
+            container.containerSize = NSSize(width: scrollView.contentSize.width, height: huge)
         } else {
             scrollView.hasHorizontalScroller = true
             textView.isHorizontallyResizable = true
@@ -163,6 +165,26 @@ final class EditorController: NSObject, NSTextViewDelegate {
             container.widthTracksTextView = false
             container.containerSize = NSSize(width: huge, height: huge)
         }
+        fitToViewport()
+    }
+
+    /// The text view starts at zero size (the scroll view has no frame until SwiftUI lays
+    /// it out). Keep it at least as large as the visible area so text is visible, clicks
+    /// anywhere land in it, and the first line sits at the top.
+    private func fitToViewport() {
+        let size = scrollView.contentSize
+        guard size.width > 0, size.height > 0 else { return }
+        let wrap = appliedSettings?.wrapLines ?? false
+        textView.minSize = NSSize(width: wrap ? 0 : size.width, height: size.height)
+        var frame = textView.frame.size
+        frame.height = max(frame.height, size.height)
+        frame.width = wrap ? size.width : max(frame.width, size.width)
+        textView.setFrameSize(frame)
+        if wrap, let container = textView.textContainer {
+            container.containerSize = NSSize(width: size.width, height: .greatestFiniteMagnitude)
+        }
+        textView.sizeToFit()
+        ruler.needsDisplay = true
     }
 
     func setGrammar(_ grammar: Grammar?) {
@@ -191,7 +213,12 @@ final class EditorController: NSObject, NSTextViewDelegate {
         ruler.needsDisplay = true
     }
 
+    @objc private func viewportResized(_ note: Notification) {
+        fitToViewport()
+    }
+
     func didBecomeActive() {
+        fitToViewport()
         reportCursor()
         scheduleGitDiff(immediately: true)
     }
