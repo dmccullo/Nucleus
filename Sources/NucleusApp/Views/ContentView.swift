@@ -51,6 +51,7 @@ struct ContentView: View {
         if let doc = ws.activeDocument {
             EditorView(controller: ws.controller(for: doc), theme: ws.theme, settings: ws.settings)
                 .id(doc.id)
+                .clipped()
         } else {
             WelcomeView()
         }

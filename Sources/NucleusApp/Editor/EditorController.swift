@@ -67,6 +67,11 @@ final class EditorController: NSObject, NSTextViewDelegate {
         textView.delegate = self
 
         scrollView.documentView = textView
+        // Inside SwiftUI the scroll view must not invent insets or draw past its frame.
+        scrollView.automaticallyAdjustsContentInsets = false
+        scrollView.contentInsets = NSEdgeInsetsZero
+        scrollView.wantsLayer = true
+        scrollView.layer?.masksToBounds = true
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = true
