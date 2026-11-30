@@ -145,7 +145,7 @@ final class PackageManager: ObservableObject {
         let nucleus = JSValue(newObjectIn: ctx)!
         // JavaScriptCore calls these blocks synchronously on the thread running the
         // script, which is always the main thread here.
-        weak var ws = workspace
+        let ref = WeakRef(workspace)
 
         // console.log
         let console = JSValue(newObjectIn: ctx)!
@@ -160,13 +160,13 @@ final class PackageManager: ObservableObject {
         let commands = JSValue(newObjectIn: ctx)!
         let addCommand: @convention(block) (String, JSValue) -> Void = { id, callback in
             MainActor.assumeIsolated {
-                ws?.commands.register(EditorCommand(id: id, source: packageName) {
+                ref.value?.commands.register(EditorCommand(id: id, source: packageName) {
                     callback.call(withArguments: [])
                 })
             }
         }
         let runCommand: @convention(block) (String) -> Bool = { id in
-            MainActor.assumeIsolated { ws?.commands.run(id) ?? false }
+            MainActor.assumeIsolated { ref.value?.commands.run(id) ?? false }
         }
         commands.setObject(addCommand, forKeyedSubscript: "add" as NSString)
         commands.setObject(runCommand, forKeyedSubscript: "run" as NSString)
@@ -175,22 +175,22 @@ final class PackageManager: ObservableObject {
         // nucleus.workspace / nucleus.editor
         let editor = JSValue(newObjectIn: ctx)!
         let getText: @convention(block) () -> String = {
-            MainActor.assumeIsolated { ws?.activeController?.currentText ?? "" }
+            MainActor.assumeIsolated { ref.value?.activeController?.currentText ?? "" }
         }
         let getSelectedText: @convention(block) () -> String = {
-            MainActor.assumeIsolated { ws?.activeController?.selectedText ?? "" }
+            MainActor.assumeIsolated { ref.value?.activeController?.selectedText ?? "" }
         }
         let insertText: @convention(block) (String) -> Void = { text in
-            MainActor.assumeIsolated { ws?.activeController?.insertAtCursor(text) }
+            MainActor.assumeIsolated { ref.value?.activeController?.insertAtCursor(text) }
         }
         let getPath: @convention(block) () -> String? = {
-            MainActor.assumeIsolated { ws?.activeDocument?.url?.path }
+            MainActor.assumeIsolated { ref.value?.activeDocument?.url?.path }
         }
         let getLanguage: @convention(block) () -> String = {
-            MainActor.assumeIsolated { ws?.activeDocument?.languageName ?? "" }
+            MainActor.assumeIsolated { ref.value?.activeDocument?.languageName ?? "" }
         }
         let goToLine: @convention(block) (Int) -> Void = { line in
-            MainActor.assumeIsolated { ws?.activeController?.goToLine(line) }
+            MainActor.assumeIsolated { ref.value?.activeController?.goToLine(line) }
         }
         editor.setObject(getText, forKeyedSubscript: "getText" as NSString)
         editor.setObject(getSelectedText, forKeyedSubscript: "getSelectedText" as NSString)
@@ -202,10 +202,10 @@ final class PackageManager: ObservableObject {
 
         let workspaceAPI = JSValue(newObjectIn: ctx)!
         let openFile: @convention(block) (String) -> Void = { path in
-            MainActor.assumeIsolated { ws?.openFile(atPath: path) }
+            MainActor.assumeIsolated { ref.value?.openFile(atPath: path) }
         }
         let projectPath: @convention(block) () -> String? = {
-            MainActor.assumeIsolated { ws?.rootURL?.path }
+            MainActor.assumeIsolated { ref.value?.rootURL?.path }
         }
         workspaceAPI.setObject(openFile, forKeyedSubscript: "open" as NSString)
         workspaceAPI.setObject(projectPath, forKeyedSubscript: "getProjectPath" as NSString)
@@ -214,7 +214,7 @@ final class PackageManager: ObservableObject {
         // nucleus.notifications
         let notifications = JSValue(newObjectIn: ctx)!
         func notifier(_ kind: Notice.Kind) -> @convention(block) (String) -> Void {
-            return { message in MainActor.assumeIsolated { ws?.notify(message, kind) } }
+            return { message in MainActor.assumeIsolated { ref.value?.notify(message, kind) } }
         }
         notifications.setObject(notifier(.info), forKeyedSubscript: "addInfo" as NSString)
         notifications.setObject(notifier(.success), forKeyedSubscript: "addSuccess" as NSString)
@@ -224,7 +224,7 @@ final class PackageManager: ObservableObject {
         // nucleus.config (read-only)
         let config = JSValue(newObjectIn: ctx)!
         let getConfig: @convention(block) (String) -> Any? = { key in
-            let settings: EditorSettings? = MainActor.assumeIsolated { ws?.settings }
+            let settings: EditorSettings? = MainActor.assumeIsolated { ref.value?.settings }
             guard let settings,
                   let data = try? JSONEncoder().encode(settings),
                   let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -236,4 +236,11 @@ final class PackageManager: ObservableObject {
 
         ctx.setObject(nucleus, forKeyedSubscript: "nucleus" as NSString)
     }
+}
+
+/// Lets the JavaScript bridge blocks hold the workspace weakly without a mutable
+/// `weak var` capture (and without `weak let`, which needs Swift 6.2).
+private final class WeakRef<T: AnyObject> {
+    weak var value: T?
+    init(_ value: T) { self.value = value }
 }
