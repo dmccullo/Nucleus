@@ -1,0 +1,189 @@
+# Nucleus Help
+
+Nucleus is a native, hackable text editor for macOS. This guide covers everyday use: opening projects, keyboard shortcuts, themes, settings, and using Git and GitHub. Open it any time from **Help → Nucleus Help** (⇧⌘/).
+
+## Getting started
+
+1. **Open a project.** Press **⌘O** and choose a folder. It appears in the tree on the left. Press ⌘O again to add more folders; each one gets its own group.
+2. **Open files.** Click a file in the tree, or press **⌘P** and type part of its name.
+3. **Find any command.** Press **⇧⌘P** and start typing. Every action in Nucleus is listed there, including commands added by packages.
+
+Nucleus remembers your folders between launches. The folder holding the file you're editing is highlighted in the tree, and that file is revealed and selected. To remove a folder from the tree, hover over its name and click **✕**. This only removes it from the tree; nothing is deleted.
+
+## Keyboard shortcuts
+
+### Files and tabs
+
+| Action | Shortcut |
+| --- | --- |
+| New file | ⌘N |
+| Open folder or file | ⌘O |
+| Save | ⌘S |
+| Save as | ⇧⌘S |
+| Close tab | ⌘W |
+| Close window | ⇧⌘W |
+| Next / previous tab | ⌃⇥ / ⌃⇧⇥ |
+
+### Navigation
+
+| Action | Shortcut |
+| --- | --- |
+| Command palette | ⇧⌘P |
+| Go to file | ⌘P |
+| Go to line | ⌃G |
+| Toggle tree view | ⌘\ |
+| Toggle git panel | ⌃9 |
+
+### Editing
+
+| Action | Shortcut |
+| --- | --- |
+| Toggle line comments | ⌘/ |
+| Duplicate lines | ⇧⌘D |
+| Undo / redo | ⌘Z / ⇧⌘Z |
+| Font size: bigger / smaller / reset | ⌘= / ⌘- / ⌘0 |
+
+### Find and replace
+
+| Action | Shortcut |
+| --- | --- |
+| Find | ⌘F |
+| Find and replace | ⌥⌘F |
+| Find next / previous | ⌘G / ⇧⌘G (or Return in the find field) |
+| Use selection for find | ⌘E |
+| Close the find bar | Esc |
+
+### Git panel
+
+| Action | Shortcut |
+| --- | --- |
+| Commit | ⌘↩ |
+| Commit and push | ⇧⌘↩ |
+
+### Settings and help
+
+| Action | Shortcut |
+| --- | --- |
+| Settings | ⌘, |
+| Open config.json | ⌥⌘, |
+| Nucleus Help | ⇧⌘/ |
+
+## Themes
+
+### Change the theme
+
+- **Settings → Themes:** press **⌘,**, open the **Themes** tab, and click any theme. Each card is a live preview of that theme.
+- **Command palette:** press **⇧⌘P**, type `theme`, and pick one, such as **Theme: Desert Night**.
+- **config.json:** set `"theme": "Desert Night"` and save.
+
+Built-in themes: **One Dark**, **One Light**, **Midnight**, **Desert Motel** (teal and orange on sand) and **Desert Night** (its dark version).
+
+### Make your own theme
+
+1. In **Settings → Themes**, click **Duplicate** on a theme you like, or **New Theme…**.
+2. Give it a name, then change any colour with its colour picker or by typing a hex value such as `#F4924A`. The preview updates as you go.
+3. Click **Save**. Your theme is stored in `~/.nucleus/themes/` and switched on.
+
+To change it later, click **Edit** on its card. To remove it, click the trash button on its card (or right-click → **Delete…**). Deleted themes go to the macOS Trash, so you can restore them.
+
+### Share a theme with the project
+
+In the theme editor, click **Submit to Nucleus…**. Nucleus saves the theme, then opens a new GitHub issue with the theme already filled in. Add a screenshot if you like, then click **Submit** on GitHub. You need a GitHub account for this step.
+
+## Settings
+
+Press **⌘,** for the Settings window. Everything there is also stored in `~/.nucleus/config.json` (open it with **⌥⌘,**). Changes to config.json apply as soon as you save it in Nucleus. You only need the keys you want to change.
+
+| Key | What it does | Default |
+| --- | --- | --- |
+| `theme` | Theme name | `"One Dark"` |
+| `fontName` | Editor font (`"SF Mono"` = system monospaced) | `"SF Mono"` |
+| `fontSize` | Font size in points | `13` |
+| `tabWidth` | Spaces per indent level | `4` |
+| `insertSpaces` | Tab key inserts spaces instead of a tab | `true` |
+| `showLineNumbers` | Show the line-number gutter | `true` |
+| `showGitGutter` | Show git change markers beside line numbers | `true` |
+| `highlightCurrentLine` | Shade the line the cursor is on | `true` |
+| `wrapLines` | Wrap long lines instead of scrolling sideways | `false` |
+| `ignoredNames` | Files and folders hidden from the tree | `[".git", ".DS_Store", "node_modules", ".build", "DerivedData"]` |
+
+Example:
+
+```json
+{
+  "theme": "Desert Night",
+  "fontSize": 14,
+  "wrapLines": true
+}
+```
+
+## Git and GitHub
+
+Nucleus uses the `git` already on your Mac. Any folder that's a Git repository shows its branch next to the folder name and in the status bar.
+
+### Connect your GitHub account
+
+Nucleus doesn't ask for passwords itself, so set up Git and GitHub once in Terminal. After that, committing and pushing from Nucleus just works.
+
+1. **Install Git** if you haven't: run `xcode-select --install`, or install Xcode.
+2. **Tell Git who you are.** These details are attached to your commits:
+
+   ```bash
+   git config --global user.name "Your Name"
+   git config --global user.email "you@example.com"
+   ```
+
+3. **Sign in to GitHub.** The easiest way is the GitHub CLI:
+
+   ```bash
+   brew install gh
+   gh auth login        # choose GitHub.com, HTTPS, and log in with your browser
+   gh auth setup-git    # lets git use that login when pushing
+   ```
+
+   Without Homebrew: create a personal access token at github.com → Settings → Developer settings → Personal access tokens. Run `git push` once in Terminal and paste the token when asked for a password. macOS saves it in your Keychain for next time.
+
+   Or use SSH: run `ssh-keygen -t ed25519`, add the contents of `~/.ssh/id_ed25519.pub` at github.com → Settings → SSH and GPG keys, and use `git@github.com:…` addresses for your repositories.
+
+4. **Check it works:** in a repository, run `git push` in Terminal. If it pushes without asking for anything, Nucleus can push too.
+
+To put a new project on GitHub: `gh repo create` in its folder, or create an empty repository on github.com and follow the commands it shows.
+
+### The git panel
+
+Press **⌃9** to open it. It works on the folder of the file you're editing.
+
+- **Changes** lists modified and new files. Click **+** to stage one, or **Stage All**.
+- **Staged Changes** lists what will be committed. Click **−** to unstage.
+- Type a message, then click **Commit** (⌘↩) or **Commit & Push** (⇧⌘↩).
+- If your branch has commits that aren't on GitHub yet, a **Push** button shows how many. A branch that has never been pushed shows **Publish branch to origin**.
+
+### Change markers
+
+Next to the line numbers, while you type, before you save:
+
+- **Green bar:** added lines
+- **Amber bar:** changed lines
+- **Red wedge:** lines removed here
+
+File names in the tree are coloured the same way, with a letter: **M** modified, **A** added, **U** untracked, **D** deleted.
+
+## Editing tips
+
+- **Find and replace:** in the find bar, **Aa** matches case, **\b** matches whole words, and **.\*** turns on regular expressions. With `.*` on, `$1`, `$2` and so on in the replace text insert the matching groups. **Replace All** is a single undo.
+- **Markdown lists:** in a `.md` file, Return continues a list (`-`, `*`, `+`, `1.`, `- [ ]`). Return on an empty item ends the list.
+- **Auto-indent:** new lines keep the current indentation, plus one level after `{`, `[` or `(`.
+- **Tabs remember their place:** switching tabs keeps each file's scroll position, cursor and undo history.
+
+## Packages
+
+Packages add commands, languages and themes. They live in `~/.nucleus/packages/`. After adding or changing one, run **Packages: Reload All** from the command palette. See [PACKAGES.md](PACKAGES.md) for how to write one.
+
+## Troubleshooting
+
+- **Push fails with an authentication error.** Git isn't signed in to GitHub yet. Follow [Connect your GitHub account](#connect-your-github-account), then try again.
+- **The Dock shows an old or blank icon after an update.** Quit Nucleus and open it again.
+- **A setting didn't apply.** Make sure config.json is valid JSON. Run **Settings View: Reload** from the command palette.
+- **Nucleus won't open on my Mac.** Nucleus needs a Mac with Apple silicon and macOS 14 Sonoma or later.
+
+Found a bug or have an idea? Choose **Help → Report an Issue…**.

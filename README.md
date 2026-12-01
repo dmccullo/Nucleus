@@ -49,6 +49,10 @@ Restart Nucleus, or run **Packages: Reload All** from the palette. Then run **Wo
 
 See [docs/PACKAGES.md](docs/PACKAGES.md) for the full API.
 
+## Help
+
+The full user guide — shortcuts, themes, settings, and connecting Git to GitHub — is [docs/HELP.md](docs/HELP.md), and inside the app under **Help → Nucleus Help** (⇧⌘/).
+
 ## Keyboard shortcuts
 
 | Action | Shortcut |

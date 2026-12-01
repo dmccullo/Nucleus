@@ -69,6 +69,13 @@ extension Workspace {
             })
         }
 
+        // Help
+        add("help:open-guide", "⇧⌘/") { [self] in openHelp() }
+        add("help:open-repository", nil) { NSWorkspace.shared.open(Workspace.projectRepository) }
+        add("help:report-issue", nil) {
+            NSWorkspace.shared.open(Workspace.projectRepository.appendingPathComponent("issues/new"))
+        }
+
         // Git
         add("git:stage-all", nil) { [self] in stageAll() }
         add("git:push", nil) { [self] in push() }

@@ -16,6 +16,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Nucleus"
 
+# The user guide, opened by Help → Nucleus Help.
+cp "$ROOT/docs/HELP.md" "$APP/Contents/Resources/HELP.md"
+
 # App icon: build AppIcon.icns from the 1024px master (Resources/AppIcon/icon.svg).
 ICON_SRC="$ROOT/Resources/AppIcon/icon_1024.png"
 if [ -f "$ICON_SRC" ]; then

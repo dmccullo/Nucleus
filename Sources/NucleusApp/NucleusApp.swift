@@ -146,6 +146,14 @@ struct NucleusCommands: Commands {
                 .keyboardShortcut(.tab, modifiers: [.control, .shift])
         }
 
+        CommandGroup(replacing: .help) {
+            Button("Nucleus Help") { run("help:open-guide") }
+                .keyboardShortcut("?", modifiers: .command)
+            Divider()
+            Button("Nucleus on GitHub") { run("help:open-repository") }
+            Button("Report an Issue…") { run("help:report-issue") }
+        }
+
         CommandMenu("Packages") {
             Button("Reload Packages") { run("packages:reload-all") }
             Button("Open Packages Folder") { run("settings-view:open-packages-folder") }

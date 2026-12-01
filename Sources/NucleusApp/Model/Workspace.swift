@@ -447,6 +447,28 @@ final class Workspace: ObservableObject {
 
     func openConfigFile() { openFile(NucleusPaths.config) }
 
+    /// Opens the user guide in a tab. Uses the copy shipped inside Nucleus.app (copied
+    /// to ~/.nucleus so the bundle is never edited); falls back to GitHub otherwise.
+    func openHelp() {
+        guard let bundled = Bundle.main.url(forResource: "HELP", withExtension: "md") else {
+            NSWorkspace.shared.open(Self.projectRepository.appendingPathComponent("blob/main/docs/HELP.md"))
+            return
+        }
+        NucleusPaths.ensureExists()
+        let copy = NucleusPaths.home.appendingPathComponent("Nucleus Help.md")
+        if let open = documents.first(where: { $0.url?.standardizedFileURL == copy.standardizedFileURL }) {
+            activate(open)
+            return
+        }
+        try? FileManager.default.removeItem(at: copy)
+        do {
+            try FileManager.default.copyItem(at: bundled, to: copy)
+            openFile(copy)
+        } catch {
+            NSWorkspace.shared.open(bundled)
+        }
+    }
+
     /// Where theme submissions go.
     static let projectRepository = URL(string: "https://github.com/dmccullo/Nucleus")!
 
