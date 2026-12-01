@@ -39,6 +39,7 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - **Highlighting** runs off the main thread on every edit. A version counter drops stale results. Colours go in as *temporary attributes* on the layout manager, which means no re-layout, no undo entries, and nothing saved to disk. Highlighting is skipped while an input method is composing text.
 - **Project folders**: `Workspace.roots` holds every open folder (remembered between launches). The *active folder* is the one containing the active tab's file, falling back to the folder last clicked in the tree. The tree highlights it, the git panel acts on it, and each folder keeps its own git state so gutters and badges work everywhere.
 - **Themes**: built-in themes live in `Theme.builtIn`; custom ones are JSON in `~/.nucleus/themes/`. Settings › Themes (`ThemeGalleryView`) draws each theme as a live miniature window (`ThemePreview`), and `ThemeEditorView` edits one with a live preview. *Submit to Nucleus* opens a pre-filled GitHub issue with the theme's JSON.
+- **Terminal**: `TerminalSession` runs the user's login shell in a SwiftTerm `LocalProcessTerminalView`, started in the active file's folder; `TerminalPanel` shows it at the bottom or left (`terminalPosition` setting). `RunCommand` (NucleusCore, tested) picks the command for Run File (⌘R): `python3`, `cargo run` inside a Cargo project, `rustc` for a lone `.rs`, and so on.
 - **EditorStatus** is a separate small `ObservableObject` for the caret position, so moving the cursor only re-renders the status bar.
 
 ## Packages
@@ -71,4 +72,6 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
     - [x] Delete a custom theme — trash button on its card, in its right-click menu and in the editor (moves the file to the Trash)
 - [ ] A logo for the app — icon drawn (`Resources/AppIcon/icon.svg`), built into Nucleus.app by `scripts/bundle.sh`; waiting for your rebuild to confirm
 - [ ] A help file (shortcuts, themes, connecting GitHub…) — docs/HELP.md, shipped in the app under Help → Nucleus Help (⇧⌘/); waiting for your rebuild to confirm
+- [ ] A terminal that opens at the bottom or the left (your choice), running commands from the folder of the file being edited — SwiftTerm panel, ⌃`; waiting for your rebuild to confirm
+- [ ] A quick way to test a Python or Rust file — Run File (⌘R) saves and runs the file in the terminal; waiting for your rebuild to confirm
 - [ ] I will keep thinking as I use this.

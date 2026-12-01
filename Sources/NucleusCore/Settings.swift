@@ -15,6 +15,8 @@ public struct EditorSettings: Codable, Equatable, Sendable {
     public var wrapLines: Bool = false
     public var highlightCurrentLine: Bool = true
     public var autosave: Bool = false
+    /// Where the terminal panel opens: "bottom" or "left".
+    public var terminalPosition: String = "bottom"
     /// Glob-free name list hidden from the file tree.
     public var ignoredNames: [String] = [".git", ".DS_Store", "node_modules", ".build", "DerivedData"]
 
@@ -22,7 +24,7 @@ public struct EditorSettings: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case theme, fontName, fontSize, tabWidth, insertSpaces, showLineNumbers,
-             showGitGutter, wrapLines, highlightCurrentLine, autosave, ignoredNames
+             showGitGutter, wrapLines, highlightCurrentLine, autosave, ignoredNames, terminalPosition
     }
 
     public init(from decoder: Decoder) throws {
@@ -39,6 +41,7 @@ public struct EditorSettings: Codable, Equatable, Sendable {
         highlightCurrentLine = try c.decodeIfPresent(Bool.self, forKey: .highlightCurrentLine) ?? d.highlightCurrentLine
         autosave = try c.decodeIfPresent(Bool.self, forKey: .autosave) ?? d.autosave
         ignoredNames = try c.decodeIfPresent([String].self, forKey: .ignoredNames) ?? d.ignoredNames
+        terminalPosition = try c.decodeIfPresent(String.self, forKey: .terminalPosition) ?? d.terminalPosition
     }
 }
 

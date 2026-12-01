@@ -146,6 +146,17 @@ struct NucleusCommands: Commands {
                 .keyboardShortcut(.tab, modifiers: [.control, .shift])
         }
 
+        CommandMenu("Terminal") {
+            Button("Toggle Terminal") { run("terminal:toggle") }
+                .keyboardShortcut("`", modifiers: .control)
+            Button("Run File") { run("terminal:run-file") }
+                .keyboardShortcut("r")
+            Divider()
+            Button("New Terminal") { run("terminal:new") }
+            Button("Go to Current File's Folder") { run("terminal:go-to-file-folder") }
+            Button("Move Terminal (Bottom ↔ Left)") { run("terminal:toggle-position") }
+        }
+
         CommandGroup(replacing: .help) {
             Button("Nucleus Help") { run("help:open-guide") }
                 .keyboardShortcut("?", modifiers: .command)

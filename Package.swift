@@ -14,13 +14,21 @@ let package = Package(
         .executable(name: "Nucleus", targets: ["NucleusApp"]),
         .library(name: "NucleusCore", targets: ["NucleusCore"])
     ],
+    dependencies: [
+        // Terminal emulator for the integrated terminal panel (MIT licence).
+        .package(url: "https://github.com/migueldeicaza/SwiftTerm", from: "1.2.0")
+    ],
     targets: [
         // Pure Swift + Foundation: settings, themes, grammars, highlighting, git, commands.
         .target(name: "NucleusCore"),
-        // The macOS app: SwiftUI shell + AppKit text editing + JavaScriptCore packages.
+        // The macOS app: SwiftUI shell + AppKit text editing + JavaScriptCore packages
+        // + a SwiftTerm terminal panel.
         .executableTarget(
             name: "NucleusApp",
-            dependencies: ["NucleusCore"]
+            dependencies: [
+                "NucleusCore",
+                .product(name: "SwiftTerm", package: "SwiftTerm")
+            ]
         ),
         .testTarget(
             name: "NucleusCoreTests",

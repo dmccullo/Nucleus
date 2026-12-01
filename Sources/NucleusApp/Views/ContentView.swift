@@ -9,6 +9,8 @@ struct ContentView: View {
     @EnvironmentObject private var ws: Workspace
     @State private var sidebarWidth: CGFloat = 240
     @State private var gitPanelWidth: CGFloat = 290
+    @State private var terminalHeight: CGFloat = 230
+    @State private var terminalWidth: CGFloat = 440
 
     var body: some View {
         let theme = ws.theme
@@ -19,9 +21,19 @@ struct ContentView: View {
                         .frame(width: sidebarWidth)
                     ResizeHandle(width: $sidebarWidth, range: 160...480, edge: .leading)
                 }
+                if ws.isTerminalVisible, ws.settings.terminalPosition == "left", let session = ws.terminalSession {
+                    TerminalPanel(session: session)
+                        .frame(width: terminalWidth)
+                    ResizeHandle(width: $terminalWidth, range: 260...900, edge: .leading)
+                }
                 VStack(spacing: 0) {
                     if !ws.documents.isEmpty { TabBarView() }
                     editorArea
+                    if ws.isTerminalVisible, ws.settings.terminalPosition != "left", let session = ws.terminalSession {
+                        HeightResizeHandle(height: $terminalHeight, range: 100...700)
+                        TerminalPanel(session: session)
+                            .frame(height: terminalHeight)
+                    }
                 }
                 if ws.showGitPanel {
                     ResizeHandle(width: $gitPanelWidth, range: 220...520, edge: .trailing)

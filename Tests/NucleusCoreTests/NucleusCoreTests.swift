@@ -233,3 +233,29 @@ final class ThemeTests: XCTestCase {
         XCTAssertFalse(Theme.isValidHex("#123"))
     }
 }
+
+final class RunCommandTests: XCTestCase {
+    func testPython() {
+        let cmd = RunCommand.command(for: URL(fileURLWithPath: "/work/demo/hello world.py"), fileExists: { _ in false })
+        XCTAssertEqual(cmd, "cd -- '/work/demo' && python3 'hello world.py'")
+    }
+
+    func testRustInsideCargoProjectUsesCargoRun() {
+        let cmd = RunCommand.command(for: URL(fileURLWithPath: "/work/app/src/main.rs"),
+                                     fileExists: { $0.path == "/work/app/Cargo.toml" })
+        XCTAssertEqual(cmd, "cd -- '/work/app' && cargo run")
+    }
+
+    func testStandaloneRustCompilesThenRuns() {
+        let cmd = RunCommand.command(for: URL(fileURLWithPath: "/work/scratch/sum.rs"), fileExists: { _ in false })
+        XCTAssertEqual(cmd, "cd -- '/work/scratch' && rustc 'sum.rs' -o '/tmp/nucleus-run-sum' && '/tmp/nucleus-run-sum'")
+    }
+
+    func testUnknownTypeReturnsNil() {
+        XCTAssertNil(RunCommand.command(for: URL(fileURLWithPath: "/work/notes.md"), fileExists: { _ in false }))
+    }
+
+    func testQuotingApostrophes() {
+        XCTAssertEqual(ShellQuote.quote("it's"), "'it'\\''s'")
+    }
+}

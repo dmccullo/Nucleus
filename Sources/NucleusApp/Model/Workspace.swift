@@ -64,6 +64,10 @@ final class Workspace: ObservableObject {
     @Published var notices: [Notice] = []
     @Published var commitMessage = ""
 
+    // Terminal
+    @Published var showTerminal = false
+    @Published private(set) var terminalSession: TerminalSession?
+
     // Find & replace
     @Published var findBarMode: FindBarMode? = nil
     @Published var findQuery = ""
@@ -446,6 +450,80 @@ final class Workspace: ObservableObject {
     }
 
     func openConfigFile() { openFile(NucleusPaths.config) }
+
+    // MARK: Terminal
+
+    /// The folder of the file being edited — where the terminal starts and runs things.
+    var currentFileDirectory: URL {
+        activeDocument?.url?.deletingLastPathComponent()
+            ?? activeRootURL
+            ?? FileManager.default.homeDirectoryForCurrentUser
+    }
+
+    var isTerminalVisible: Bool { showTerminal && terminalSession != nil }
+
+    func toggleTerminal() {
+        isTerminalVisible ? hideTerminal() : openTerminal()
+    }
+
+    /// Shows the terminal, starting a shell in the current file's folder if needed.
+    func openTerminal() {
+        if terminalSession?.isRunning != true { startNewTerminal() }
+        showTerminal = true
+        focusTerminalSoon()
+    }
+
+    func hideTerminal() {
+        showTerminal = false
+        activeController?.focus()
+    }
+
+    /// Ends the current shell (if any) and starts a new one in the current file's folder.
+    func startNewTerminal() {
+        terminalSession?.terminate()
+        let session = TerminalSession()
+        terminalSession = session
+        session.start(in: currentFileDirectory)
+        showTerminal = true
+        focusTerminalSoon()
+    }
+
+    func terminalGoToFileFolder() {
+        guard let session = terminalSession, session.isRunning else { return startNewTerminal() }
+        session.changeDirectory(to: currentFileDirectory)
+        showTerminal = true
+        focusTerminalSoon()
+    }
+
+    func toggleTerminalPosition() {
+        updateSettings { $0.terminalPosition = $0.terminalPosition == "left" ? "bottom" : "left" }
+        focusTerminalSoon()
+    }
+
+    /// Run File (⌘R): saves the file, then runs it in the terminal from its folder.
+    func runActiveFile() {
+        guard let doc = activeDocument, let url = doc.url else {
+            notify("Save the file first, then run it.", .info)
+            return
+        }
+        if doc.isDirty { save(doc) }
+        guard let command = RunCommand.command(for: url) else {
+            notify("Nucleus doesn't know how to run .\(url.pathExtension) files yet.", .info)
+            return
+        }
+        if terminalSession?.isRunning != true { startNewTerminal() }
+        showTerminal = true
+        terminalSession?.run(command)
+        focusTerminalSoon()
+    }
+
+    private func focusTerminalSoon() {
+        // After SwiftUI has placed the terminal view in the window.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 80_000_000)
+            self?.terminalSession?.focus()
+        }
+    }
 
     /// Opens the user guide in a tab. Uses the copy shipped inside Nucleus.app (copied
     /// to ~/.nucleus so the bundle is never edited); falls back to GitHub otherwise.

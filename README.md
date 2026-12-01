@@ -16,6 +16,7 @@ Atom showed that an editor could be friendly, good-looking and endlessly hackabl
 | **Navigation** | Command palette (⇧⌘P), fuzzy file finder (⌘P), go to line (⌃G), resizable tree view (⌘\\) that holds several project folders, highlights the active tab's folder and reveals its file |
 | **Git** | Live gutter markers that diff the *unsaved* buffer against HEAD, a changes panel (⌃9), stage/unstage, commit (⌘↩), commit & push (⇧⌘↩), branch shown in the status bar, coloured file badges in the tree — per project folder |
 | **Themes** | One Dark, One Light, Midnight, Desert Motel and Desert Night built in; a gallery with live previews (Settings › Themes); a theme editor with colour pickers, delete (to the Trash) for your own themes, and *Submit to Nucleus* to share yours |
+| **Terminal** | A terminal panel at the bottom or left (⌃\`) that starts in the current file's folder, and Run File (⌘R) for Python, Rust, Swift, Go, JavaScript and more |
 | **Settings** | `~/.nucleus/config.json`, which reloads as soon as you save it from inside Nucleus, plus a Settings window (⌘,) |
 | **Packages** | JavaScript packages in `~/.nucleus/packages/` with an Atom-style `module.exports = { activate() {} }` API. Packages can also add grammars or themes without writing any code |
 
@@ -79,7 +80,6 @@ The full user guide — shortcuts, themes, settings, and connecting Git to GitHu
 - [ ] **LSP** client: autocomplete, go to definition, diagnostics
 - [ ] Package registry and an in-app package browser
 - [ ] Keymap file (`~/.nucleus/keymap.json`)
-- [ ] Integrated terminal
 - [ ] **iPad** app reusing `NucleusCore`, which already builds for iOS
 
 ## Project layout

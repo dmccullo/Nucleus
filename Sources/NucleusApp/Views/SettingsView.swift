@@ -40,6 +40,13 @@ private struct GeneralSettingsView: View {
                 Toggle("Insert spaces instead of tabs", isOn: binding(\.insertSpaces))
                 Toggle("Soft wrap long lines", isOn: binding(\.wrapLines))
             }
+            Section("Terminal") {
+                Picker("Open the terminal at the", selection: binding(\.terminalPosition)) {
+                    Text("Bottom").tag("bottom")
+                    Text("Left").tag("left")
+                }
+                .pickerStyle(.segmented)
+            }
             Section("Files") {
                 LabeledContent("Config file") {
                     Button("Open config.json") { ws.openConfigFile() }

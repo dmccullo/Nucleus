@@ -69,6 +69,13 @@ extension Workspace {
             })
         }
 
+        // Terminal
+        add("terminal:toggle", "⌃`") { [self] in toggleTerminal() }
+        add("terminal:new", nil) { [self] in startNewTerminal() }
+        add("terminal:go-to-file-folder", nil) { [self] in terminalGoToFileFolder() }
+        add("terminal:toggle-position", nil) { [self] in toggleTerminalPosition() }
+        add("terminal:run-file", "⌘R") { [self] in runActiveFile() }
+
         // Help
         add("help:open-guide", "⇧⌘/") { [self] in openHelp() }
         add("help:open-repository", nil) { NSWorkspace.shared.open(Workspace.projectRepository) }

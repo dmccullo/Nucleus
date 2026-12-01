@@ -53,6 +53,13 @@ Nucleus remembers your folders between launches. The folder holding the file you
 | Use selection for find | ⌘E |
 | Close the find bar | Esc |
 
+### Terminal
+
+| Action | Shortcut |
+| --- | --- |
+| Show / hide the terminal | ⌃\` |
+| Run the current file | ⌘R |
+
 ### Git panel
 
 | Action | Shortcut |
@@ -67,6 +74,34 @@ Nucleus remembers your folders between launches. The folder holding the file you
 | Settings | ⌘, |
 | Open config.json | ⌥⌘, |
 | Nucleus Help | ⇧⌘/ |
+
+## Terminal
+
+Press **⌃\`** (Control + backtick, the key above Tab) to open a terminal. It starts your usual shell, with your prompt and settings, in the **folder of the file you're editing**.
+
+- **Where it opens:** at the bottom or on the left. Change it in **Settings → General → Terminal**, or with the button at the top right of the panel. Drag the panel's edge to resize it.
+- **Back to the file's folder:** after switching files, click the **folder** button (or **Terminal → Go to Current File's Folder**) to `cd` to the new file's folder.
+- **New terminal:** the **+** button ends the current shell and starts a fresh one in the current file's folder.
+- **Hiding keeps it running:** ⌃\` or **✕** hides the panel; the shell and anything running in it carry on.
+
+### Run a file (⌘R)
+
+Press **⌘R** (or the **▶** button on the terminal) to save the current file and run it in the terminal, from its folder:
+
+| File | Runs |
+| --- | --- |
+| Python `.py` | `python3 file.py` |
+| Rust `.rs` in a Cargo project | `cargo run` in the project folder |
+| Rust `.rs` on its own | `rustc file.rs`, then the program |
+| Swift `.swift` in a Swift package | `swift run` in the package folder |
+| Swift `.swift` on its own | `swift file.swift` |
+| Go `.go` | `go run file.go` |
+| JavaScript `.js` | `node file.js` |
+| Ruby `.rb` | `ruby file.rb` |
+| Shell `.sh` / `.zsh` | `bash` / `zsh` |
+| C / C++ | `cc` / `c++`, then the program |
+
+The tools need to be installed: for example Python from python.org or Homebrew, and Rust from rustup.rs.
 
 ## Themes
 
