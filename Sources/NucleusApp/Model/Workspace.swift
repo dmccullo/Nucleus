@@ -252,6 +252,7 @@ final class Workspace: ObservableObject {
     }
 
     func activate(_ doc: EditorDocument) {
+        if activeID != doc.id { activeController?.saveScrollPosition() }
         activeID = doc.id
         // Focus after SwiftUI has swapped the editor in.
         Task { @MainActor in
@@ -465,7 +466,7 @@ final class Workspace: ObservableObject {
     private func setGit(_ result: [URL: RootGit]) {
         // Drop results for folders removed while git was running.
         git = result.filter { url, _ in roots.contains { $0.url == url } }
-        activeController?.didBecomeActive()
+        activeController?.refreshGitGutter()
     }
 
     func runGit(_ label: String, _ operation: @escaping @Sendable (GitRepository) throws -> Void,

@@ -24,6 +24,8 @@ final class EditorController: NSObject, NSTextViewDelegate {
     private var highlightVersion = 0
     /// Whether the editor has been scrolled to its top-left after first getting a size.
     private var hasSetInitialScroll = false
+    /// Where this tab was scrolled to when the user last left it.
+    private var savedScrollOrigin: NSPoint = .zero
     private var searchQuery = ""
     private var searchOptions = FindOptions()
     private var searchMatches: [NSRange] = []
@@ -264,9 +266,36 @@ final class EditorController: NSObject, NSTextViewDelegate {
         undoGutterShift()
     }
 
+    /// Called just before another tab becomes active.
+    func saveScrollPosition() {
+        savedScrollOrigin = scrollView.contentView.bounds.origin
+    }
+
+    /// Re-attaching the editor makes AppKit scroll to the caret (so a caret at the end
+    /// of a long line shifts everything sideways). Put the tab back where it was —
+    /// top-left for a newly opened file — once SwiftUI and AppKit finish laying out.
+    private func restoreScrollPosition() {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            guard let self else { return }
+            let clip = self.scrollView.contentView
+            let target = clip.constrainBoundsRect(NSRect(origin: self.savedScrollOrigin, size: clip.bounds.size))
+            if target.origin != clip.bounds.origin {
+                clip.scroll(to: target.origin)
+                self.scrollView.reflectScrolledClipView(clip)
+            }
+            self.ruler.needsDisplay = true
+        }
+    }
+
+    /// Re-diffs the gutter against HEAD (after a save, commit or git refresh).
+    func refreshGitGutter() {
+        scheduleGitDiff(immediately: true)
+    }
+
     func didBecomeActive() {
         fitToViewport()
-        undoGutterShift()
+        restoreScrollPosition()
         reportCursor()
         scheduleGitDiff(immediately: true)
     }
