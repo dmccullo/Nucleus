@@ -192,14 +192,15 @@ final class EditorController: NSObject, NSTextViewDelegate {
     /// it out). Keep it at least as large as the visible area so text is visible, clicks
     /// anywhere land in it, and the first line sits at the top.
     private func fitToViewport() {
-        let size = scrollView.contentSize
+        // The clip view's size is the visible text area. `scrollView.contentSize` also
+        // counts the gutter, which made every document a gutter-width too wide and so
+        // scrollable sideways — hiding the start of each line.
+        let size = scrollView.contentView.bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let wrap = appliedSettings?.wrapLines ?? false
         textView.minSize = NSSize(width: wrap ? 0 : size.width, height: size.height)
-        var frame = textView.frame.size
-        frame.height = max(frame.height, size.height)
-        frame.width = wrap ? size.width : max(frame.width, size.width)
-        textView.setFrameSize(frame)
+        // sizeToFit sizes to the content but never below minSize (the visible area),
+        // and shrinks a document that was too wide (without resetting the scroll).
         if wrap, let container = textView.textContainer {
             container.containerSize = NSSize(width: size.width, height: .greatestFiniteMagnitude)
         }
