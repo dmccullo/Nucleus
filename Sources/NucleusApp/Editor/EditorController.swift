@@ -224,6 +224,34 @@ final class EditorController: NSObject, NSTextViewDelegate {
         fitToViewport()
     }
 
+    func setGrammar(_ grammar: Grammar?) {
+        highlighter = grammar.map(Highlighter.init(grammar:))
+        textView.continuesMarkdownLists = grammar?.name == "Markdown"
+        scheduleHighlight()
+    }
+
+    // MARK: NSTextViewDelegate
+
+    func undoManager(for view: NSTextView) -> UndoManager? { undoStack }
+
+    func textDidChange(_ notification: Notification) {
+        document?.isDirty = true
+        refreshLineStarts()
+        scheduleHighlight()
+        scheduleGitDiff()
+        refreshSearch()
+        ruler.needsDisplay = true
+    }
+
+    func textViewDidChangeSelection(_ notification: Notification) {
+        reportCursor()
+        ruler.needsDisplay = true
+    }
+
+    @objc private func viewportChanged(_ note: Notification) {
+        ruler.needsDisplay = true
+    }
+
     @objc private func viewportResized(_ note: Notification) {
         fitToViewport()
     }
