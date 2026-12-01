@@ -22,10 +22,8 @@ final class EditorController: NSObject, NSTextViewDelegate {
     /// Each tab gets its own undo stack (NSTextView would otherwise share the window's).
     private let undoStack = UndoManager()
     private var highlightVersion = 0
-    /// Whether the editor has been scrolled to its top-left after first getting a size.
-    private var hasSetInitialScroll = false
-    /// Where this tab was scrolled to when the user last left it.
-    private var savedScrollOrigin: NSPoint = .zero
+    /// Where this tab was scrolled to when the user last left it (nil: top-left).
+    private var savedScrollOrigin: NSPoint?
     private var searchQuery = ""
     private var searchOptions = FindOptions()
     private var searchMatches: [NSRange] = []
@@ -155,7 +153,7 @@ final class EditorController: NSObject, NSTextViewDelegate {
         let rulersChanged = scrollView.rulersVisible != settings.showLineNumbers
         scrollView.rulersVisible = settings.showLineNumbers
         ruler.updateThickness()
-        if rulersChanged { undoGutterShift() }
+        updateGutterInset(scrollToLeft: rulersChanged)
 
         scopeColors = [:]
         for scope in ["keyword", "string", "comment", "number", "type", "function",
@@ -192,10 +190,9 @@ final class EditorController: NSObject, NSTextViewDelegate {
     /// it out). Keep it at least as large as the visible area so text is visible, clicks
     /// anywhere land in it, and the first line sits at the top.
     private func fitToViewport() {
-        // The clip view's size is the visible text area. `scrollView.contentSize` also
-        // counts the gutter, which made every document a gutter-width too wide and so
-        // scrollable sideways — hiding the start of each line.
-        let size = scrollView.contentView.bounds.size
+        // The visible text area is the clip view minus the gutter inset.
+        let clipSize = scrollView.contentView.bounds.size
+        let size = NSSize(width: clipSize.width - scrollView.contentInsets.left, height: clipSize.height)
         guard size.width > 0, size.height > 0 else { return }
         let wrap = appliedSettings?.wrapLines ?? false
         textView.minSize = NSSize(width: wrap ? 0 : size.width, height: size.height)
@@ -205,66 +202,30 @@ final class EditorController: NSObject, NSTextViewDelegate {
             container.containerSize = NSSize(width: size.width, height: .greatestFiniteMagnitude)
         }
         textView.sizeToFit()
-        // When the gutter is tiled in, the clip view can end up scrolled sideways by
-        // the gutter's width, hiding the start of every line. Start at the left edge.
-        if !hasSetInitialScroll {
-            hasSetInitialScroll = true
-            scrollToLeftEdge()
+        ruler.needsDisplay = true
+    }
+
+    /// Width of the line-number gutter while it's shown.
+    private var gutterWidth: CGFloat { scrollView.rulersVisible ? ruler.ruleThickness : 0 }
+
+    /// On current macOS the gutter floats over the clip view rather than beside it, so
+    /// the scroll view must inset its content by the gutter's width — otherwise the
+    /// start of every line sits underneath the line numbers.
+    private func updateGutterInset(scrollToLeft: Bool = false) {
+        let left = gutterWidth
+        guard scrollView.contentInsets.left != left || scrollToLeft else { return }
+        let wasAtLeftEdge = scrollView.contentView.bounds.origin.x <= -scrollView.contentInsets.left + 0.5
+        scrollView.contentInsets = NSEdgeInsets(top: 0, left: left, bottom: 0, right: 0)
+        if wasAtLeftEdge || scrollToLeft {
+            let clip = scrollView.contentView
+            clip.scroll(to: NSPoint(x: -left, y: clip.bounds.origin.y))
+            scrollView.reflectScrolledClipView(clip)
         }
-        ruler.needsDisplay = true
-    }
-
-    private func scrollToLeftEdge() {
-        let clip = scrollView.contentView
-        guard clip.bounds.origin.x != 0 else { return }
-        clip.scroll(to: NSPoint(x: 0, y: clip.bounds.origin.y))
-        scrollView.reflectScrolledClipView(clip)
-    }
-
-    /// When AppKit tiles the gutter in, it shifts the clip view by the gutter's width so
-    /// the content doesn't appear to move — which hides the start of every line. Undo
-    /// exactly that shift (a larger offset is a real horizontal scroll and is kept).
-    /// Runs on the next turn of the run loop, after AppKit has finished tiling.
-    private func undoGutterShift() {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let x = self.scrollView.contentView.bounds.origin.x
-            let gutter = self.scrollView.rulersVisible ? self.ruler.ruleThickness : 0
-            if x > 0 && x <= gutter + 2 { self.scrollToLeftEdge() }
-        }
-    }
-
-    func setGrammar(_ grammar: Grammar?) {
-        highlighter = grammar.map(Highlighter.init(grammar:))
-        textView.continuesMarkdownLists = grammar?.name == "Markdown"
-        scheduleHighlight()
-    }
-
-    // MARK: NSTextViewDelegate
-
-    func undoManager(for view: NSTextView) -> UndoManager? { undoStack }
-
-    func textDidChange(_ notification: Notification) {
-        document?.isDirty = true
-        refreshLineStarts()
-        scheduleHighlight()
-        scheduleGitDiff()
-        refreshSearch()
-        ruler.needsDisplay = true
-    }
-
-    func textViewDidChangeSelection(_ notification: Notification) {
-        reportCursor()
-        ruler.needsDisplay = true
-    }
-
-    @objc private func viewportChanged(_ note: Notification) {
-        ruler.needsDisplay = true
+        fitToViewport()
     }
 
     @objc private func viewportResized(_ note: Notification) {
         fitToViewport()
-        undoGutterShift()
     }
 
     /// Called just before another tab becomes active.
@@ -280,7 +241,8 @@ final class EditorController: NSObject, NSTextViewDelegate {
             try? await Task.sleep(nanoseconds: 50_000_000)
             guard let self else { return }
             let clip = self.scrollView.contentView
-            let target = clip.constrainBoundsRect(NSRect(origin: self.savedScrollOrigin, size: clip.bounds.size))
+            let origin = self.savedScrollOrigin ?? NSPoint(x: -self.gutterWidth, y: 0)
+            let target = clip.constrainBoundsRect(NSRect(origin: origin, size: clip.bounds.size))
             if target.origin != clip.bounds.origin {
                 clip.scroll(to: target.origin)
                 self.scrollView.reflectScrolledClipView(clip)
@@ -313,6 +275,7 @@ final class EditorController: NSObject, NSTextViewDelegate {
         lineStarts = TextEditing.lineStarts(of: textView.string)
         ruler.lineStarts = lineStarts
         ruler.updateThickness()
+        updateGutterInset()
     }
 
     // MARK: Syntax highlighting
