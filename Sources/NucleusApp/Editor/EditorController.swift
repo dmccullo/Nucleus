@@ -22,6 +22,12 @@ final class EditorController: NSObject, NSTextViewDelegate {
     /// Each tab gets its own undo stack (NSTextView would otherwise share the window's).
     private let undoStack = UndoManager()
     private var highlightVersion = 0
+    private var searchQuery = ""
+    private var searchOptions = FindOptions()
+    private var searchMatches: [NSRange] = []
+    private(set) var currentMatch: Int?
+    private var matchColor: NSColor = .systemYellow.withAlphaComponent(0.25)
+    private var currentMatchColor: NSColor = .systemYellow.withAlphaComponent(0.55)
     private var gitTask: Task<Void, Never>?
     private(set) var lineStarts: [Int] = [0]
 
@@ -49,8 +55,8 @@ final class EditorController: NSObject, NSTextViewDelegate {
         textView.isRichText = false
         textView.importsGraphics = false
         textView.allowsUndo = true
-        textView.usesFindBar = true                // ⌘F / ⌘⌥F find & replace bar
-        textView.isIncrementalSearchingEnabled = true
+        // Find & replace is Nucleus's own bar (FindBarView); the system one is off.
+        textView.usesFindBar = false
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.isAutomaticTextReplacementEnabled = false
@@ -139,6 +145,9 @@ final class EditorController: NSObject, NSTextViewDelegate {
         ruler.modifiedColor = NSColor(hex: theme.ui.gitModified)
         ruler.deletedColor = NSColor(hex: theme.ui.gitDeleted)
         ruler.showGitMarkers = settings.showGitGutter
+        matchColor = NSColor(hex: theme.ui.accent).withAlphaComponent(0.22)
+        currentMatchColor = NSColor(hex: theme.ui.accent).withAlphaComponent(0.55)
+        highlightMatches()
         scrollView.rulersVisible = settings.showLineNumbers
         ruler.updateThickness()
 
@@ -207,6 +216,7 @@ final class EditorController: NSObject, NSTextViewDelegate {
         refreshLineStarts()
         scheduleHighlight()
         scheduleGitDiff()
+        refreshSearch()
         ruler.needsDisplay = true
     }
 
@@ -295,6 +305,110 @@ final class EditorController: NSObject, NSTextViewDelegate {
             self.document?.lineChanges = changes
             self.ruler.lineChanges = changes
             self.ruler.needsDisplay = true
+        }
+    }
+
+    // MARK: Find & replace
+
+    var matchCount: Int { searchMatches.count }
+
+    /// Runs a search, highlights every match and selects the first one at or after the
+    /// caret. Returns nil for an invalid regular expression.
+    @discardableResult
+    func search(_ query: String, options: FindOptions, select: Bool = true) -> Int? {
+        searchQuery = query
+        searchOptions = options
+        guard let matches = TextSearch.matches(of: query, in: textView.string, options: options) else {
+            searchMatches = []
+            currentMatch = nil
+            highlightMatches()
+            return nil
+        }
+        searchMatches = matches
+        let caret = textView.selectedRange().location
+        currentMatch = matches.isEmpty ? nil : (matches.firstIndex { $0.location >= caret } ?? 0)
+        highlightMatches()
+        if select { selectCurrentMatch() }
+        return matches.count
+    }
+
+    /// Steps to the next (+1) or previous (-1) match, wrapping around.
+    func selectMatch(step: Int) {
+        guard !searchMatches.isEmpty else { NSSound.beep(); return }
+        let count = searchMatches.count
+        if let current = currentMatch, searchMatches[current] == textView.selectedRange() {
+            currentMatch = (current + step + count) % count
+        } else {
+            // The caret moved since the last search: go to the nearest match from here.
+            let caret = textView.selectedRange().location
+            currentMatch = step > 0
+                ? (searchMatches.firstIndex { $0.location >= caret } ?? 0)
+                : (searchMatches.lastIndex { $0.location < caret } ?? count - 1)
+        }
+        highlightMatches()
+        selectCurrentMatch()
+    }
+
+    /// Replaces the current match, then moves on to the next one.
+    func replaceCurrentMatch(with replacement: String) {
+        guard let index = currentMatch, searchMatches.indices.contains(index) else { NSSound.beep(); return }
+        let range = searchMatches[index]
+        let text = TextSearch.replacement(forMatchAt: range, in: textView.string, query: searchQuery,
+                                          replacement: replacement, options: searchOptions)
+        textView.insertText(text, replacementRange: range)
+        // Continue from just after the replacement.
+        textView.setSelectedRange(NSRange(location: range.location + (text as NSString).length, length: 0))
+        search(searchQuery, options: searchOptions, select: true)
+    }
+
+    /// Replaces every match as one undoable change. Returns how many were replaced.
+    func replaceAllMatches(with replacement: String) -> Int {
+        let original = textView.string
+        let (result, count) = TextSearch.replaceAll(in: original, query: searchQuery,
+                                                    replacement: replacement, options: searchOptions)
+        guard count > 0 else { return 0 }
+        let full = NSRange(location: 0, length: (original as NSString).length)
+        if textView.shouldChangeText(in: full, replacementString: result) {
+            textView.textStorage?.replaceCharacters(in: full, with: result)
+            textView.didChangeText()
+        }
+        textView.setSelectedRange(NSRange(location: 0, length: 0))
+        search(searchQuery, options: searchOptions, select: false)
+        return count
+    }
+
+    func clearSearch() {
+        searchQuery = ""
+        searchMatches = []
+        currentMatch = nil
+        highlightMatches()
+    }
+
+    /// Keeps highlights in step with edits while a search is active.
+    private func refreshSearch() {
+        guard !searchQuery.isEmpty else { return }
+        searchMatches = TextSearch.matches(of: searchQuery, in: textView.string, options: searchOptions) ?? []
+        if let current = currentMatch, current >= searchMatches.count {
+            currentMatch = searchMatches.isEmpty ? nil : searchMatches.count - 1
+        }
+        highlightMatches()
+        workspace?.searchDidChange(in: self)
+    }
+
+    private func selectCurrentMatch() {
+        guard let index = currentMatch, searchMatches.indices.contains(index) else { return }
+        let range = searchMatches[index]
+        textView.setSelectedRange(range)
+        textView.scrollRangeToVisible(range)
+        textView.showFindIndicator(for: range)
+    }
+
+    private func highlightMatches() {
+        guard let lm = textView.layoutManager, let length = textView.textStorage?.length else { return }
+        lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: NSRange(location: 0, length: length))
+        for (i, range) in searchMatches.enumerated() where NSMaxRange(range) <= length {
+            lm.addTemporaryAttribute(.backgroundColor, value: i == currentMatch ? currentMatchColor : matchColor,
+                                     forCharacterRange: range)
         }
     }
 

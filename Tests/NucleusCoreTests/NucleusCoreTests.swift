@@ -159,3 +159,44 @@ final class MarkdownListTests: XCTestCase {
         XCTAssertNil(MarkdownLists.item(in: "-"))
     }
 }
+
+final class TextSearchTests: XCTestCase {
+    func testLiteralFindAndReplaceAll() {
+        let csv = "a,,b,,c\nd,,e"
+        XCTAssertEqual(TextSearch.matches(of: ",,", in: csv, options: FindOptions())?.count, 3)
+        let (out, n) = TextSearch.replaceAll(in: csv, query: ",,", replacement: ",", options: FindOptions())
+        XCTAssertEqual(n, 3)
+        XCTAssertEqual(out, "a,b,c\nd,e")
+    }
+
+    func testLiteralQueryIsNotARegex() {
+        XCTAssertEqual(TextSearch.matches(of: ".", in: "a.b", options: FindOptions()),
+                       [NSRange(location: 1, length: 1)])
+        let (out, _) = TextSearch.replaceAll(in: "x", query: "x", replacement: "$1", options: FindOptions())
+        XCTAssertEqual(out, "$1")
+    }
+
+    func testCaseAndWholeWord() {
+        XCTAssertEqual(TextSearch.matches(of: "Cat", in: "cat CAT cats", options: FindOptions())?.count, 3)
+        XCTAssertEqual(TextSearch.matches(of: "Cat", in: "cat CAT cats",
+                                          options: FindOptions(caseSensitive: true))?.count, 0)
+        XCTAssertEqual(TextSearch.matches(of: "cat", in: "cat CAT cats",
+                                          options: FindOptions(wholeWord: true))?.count, 2)
+    }
+
+    func testRegexWithCaptureGroups() {
+        let opts = FindOptions(useRegex: true)
+        let (out, n) = TextSearch.replaceAll(in: "Evik, Leena", query: #"(\w+), (\w+)"#,
+                                             replacement: "$2 $1", options: opts)
+        XCTAssertEqual(n, 1)
+        XCTAssertEqual(out, "Leena Evik")
+        XCTAssertEqual(TextSearch.replacement(forMatchAt: NSRange(location: 0, length: 11), in: "Evik, Leena",
+                                              query: #"(\w+), (\w+)"#, replacement: "$2 $1", options: opts),
+                       "Leena Evik")
+    }
+
+    func testInvalidRegexReturnsNil() {
+        XCTAssertNil(TextSearch.matches(of: "(oops", in: "text", options: FindOptions(useRegex: true)))
+        XCTAssertEqual(TextSearch.matches(of: "", in: "text", options: FindOptions()), [])
+    }
+}

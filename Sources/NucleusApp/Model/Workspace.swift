@@ -37,6 +37,10 @@ struct RootGit {
     var ahead: Int
 }
 
+enum FindBarMode: Equatable {
+    case find, replace
+}
+
 enum PaletteMode: Equatable {
     case commands, files, goToLine
 }
@@ -59,6 +63,18 @@ final class Workspace: ObservableObject {
     @Published var palette: PaletteMode? = nil
     @Published var notices: [Notice] = []
     @Published var commitMessage = ""
+
+    // Find & replace
+    @Published var findBarMode: FindBarMode? = nil
+    @Published var findQuery = ""
+    @Published var replaceText = ""
+    @Published var findOptions = FindOptions()
+    @Published var findTotal = 0
+    @Published var findCurrent: Int? = nil
+    @Published var findInvalidRegex = false
+    /// Bumped to ask the find bar to focus (and select) its search field.
+    @Published var findFocusRequest = 0
+    private weak var searchedController: EditorController?
 
     let status = EditorStatus()
     let commands = CommandRegistry()
@@ -241,8 +257,85 @@ final class Workspace: ObservableObject {
         Task { @MainActor in
             let c = self.controller(for: doc)
             c.didBecomeActive()
-            c.focus()
+            if self.findBarMode != nil {
+                self.runSearch(select: false)
+            } else {
+                c.focus()
+            }
         }
+    }
+
+    // MARK: Find & replace
+
+    func showFind(replace: Bool) {
+        guard activeController != nil else { return }
+        findBarMode = replace ? .replace : .find
+        // Like most editors: a single-line selection becomes the search text.
+        if let selected = activeController?.selectedText, !selected.isEmpty, !selected.contains("\n") {
+            findQuery = selected
+        }
+        findFocusRequest += 1
+        runSearch(select: false)
+    }
+
+    func closeFind() {
+        findBarMode = nil
+        searchedController?.clearSearch()
+        searchedController = nil
+        activeController?.focus()
+    }
+
+    func runSearch(select: Bool = true) {
+        guard let controller = activeController else { return }
+        if searchedController !== controller { searchedController?.clearSearch() }
+        searchedController = controller
+        let total = controller.search(findQuery, options: findOptions, select: select)
+        findInvalidRegex = total == nil
+        updateFindStatus(from: controller)
+    }
+
+    func findNext() { step(1) }
+    func findPrevious() { step(-1) }
+
+    private func step(_ direction: Int) {
+        if findBarMode == nil || findQuery.isEmpty { showFind(replace: false); return }
+        guard let controller = activeController else { return }
+        if searchedController !== controller { runSearch(select: false) }
+        controller.selectMatch(step: direction)
+        updateFindStatus(from: controller)
+    }
+
+    func useSelectionForFind() {
+        guard let selected = activeController?.selectedText, !selected.isEmpty else { return }
+        findQuery = selected
+        if findBarMode == nil { findBarMode = .find }
+        runSearch(select: false)
+    }
+
+    func replaceCurrent() {
+        guard let controller = activeController, !findQuery.isEmpty else { return }
+        if searchedController !== controller { runSearch(select: true) }
+        controller.replaceCurrentMatch(with: replaceText)
+        updateFindStatus(from: controller)
+    }
+
+    func replaceAll() {
+        guard let controller = activeController, !findQuery.isEmpty else { return }
+        if searchedController !== controller { runSearch(select: false) }
+        let count = controller.replaceAllMatches(with: replaceText)
+        updateFindStatus(from: controller)
+        notify(count == 0 ? "No matches to replace" : "Replaced \(count) match\(count == 1 ? "" : "es")",
+               count == 0 ? .info : .success)
+    }
+
+    /// Called by the editor when edits change the matches.
+    func searchDidChange(in controller: EditorController) {
+        if controller === searchedController { updateFindStatus(from: controller) }
+    }
+
+    private func updateFindStatus(from controller: EditorController) {
+        findTotal = controller.matchCount
+        findCurrent = controller.currentMatch
     }
 
     func save(_ doc: EditorDocument? = nil) {

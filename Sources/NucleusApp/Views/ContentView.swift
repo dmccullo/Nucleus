@@ -49,6 +49,7 @@ struct ContentView: View {
 
     @ViewBuilder private var editorArea: some View {
         if let doc = ws.activeDocument {
+            if ws.findBarMode != nil { FindBarView() }
             EditorView(controller: ws.controller(for: doc), theme: ws.theme, settings: ws.settings)
                 .id(doc.id)
                 .clipped()

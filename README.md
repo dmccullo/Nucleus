@@ -10,7 +10,7 @@ Atom showed that an editor could be friendly, good-looking and endlessly hackabl
 
 | | |
 |---|---|
-| **Editor** | Tabs that keep undo history and scroll position, syntax highlighting for 14 languages, auto-indent, Markdown lists that continue on Enter, soft tabs, current-line highlight, soft wrap, native find & replace (⌘F / ⌥⌘F) |
+| **Editor** | Tabs that keep undo history and scroll position, syntax highlighting for 14 languages, auto-indent, Markdown lists that continue on Enter, soft tabs, current-line highlight, soft wrap, find & replace with match case, whole word and regex with `$1` groups (⌘F / ⌥⌘F) |
 | **Navigation** | Command palette (⇧⌘P), fuzzy file finder (⌘P), go to line (⌃G), resizable tree view (⌘\\) that holds several project folders, highlights the active tab's folder and reveals its file |
 | **Git** | Live gutter markers that diff the *unsaved* buffer against HEAD, a changes panel (⌃9), stage/unstage, commit (⌘↩), commit & push (⇧⌘↩), branch shown in the status bar, coloured file badges in the tree — per project folder |
 | **Themes** | One Dark and One Light built in, plus JSON themes in `~/.nucleus/themes/` |

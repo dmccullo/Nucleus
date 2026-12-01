@@ -61,4 +61,5 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - [x] The highlight should switch to the source folder of each file as you click on the tab
 - [x] When I hit Enter in Markdown in a list, it should automatically add a -
 - [x] Push from the git panel (commits made in Nucleus stayed local)
+- [x] Find & replace found nothing (macOS's find bar didn't work with this editor) — replaced with Nucleus's own find bar
 - [ ] I will keep thinking as I use this.

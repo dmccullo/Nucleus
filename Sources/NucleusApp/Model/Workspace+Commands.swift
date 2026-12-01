@@ -38,11 +38,12 @@ extension Workspace {
         // Editing
         add("editor:toggle-line-comments", "⌘/") { [self] in activeController?.toggleLineComment() }
         add("editor:duplicate-lines", "⇧⌘D") { [self] in activeController?.duplicateLines() }
-        add("find-and-replace:show", "⌘F") { [self] in showFinder(.showFindInterface) }
-        add("find-and-replace:show-replace", "⌥⌘F") { [self] in showFinder(.showReplaceInterface) }
-        add("find-and-replace:find-next", "⌘G") { [self] in showFinder(.nextMatch) }
-        add("find-and-replace:find-previous", "⇧⌘G") { [self] in showFinder(.previousMatch) }
-        add("find-and-replace:use-selection", "⌘E") { [self] in showFinder(.setSearchString) }
+        add("find-and-replace:show", "⌘F") { [self] in showFind(replace: false) }
+        add("find-and-replace:show-replace", "⌥⌘F") { [self] in showFind(replace: true) }
+        add("find-and-replace:find-next", "⌘G") { [self] in findNext() }
+        add("find-and-replace:find-previous", "⇧⌘G") { [self] in findPrevious() }
+        add("find-and-replace:use-selection", "⌘E") { [self] in useSelectionForFind() }
+        add("find-and-replace:replace-all", nil) { [self] in replaceAll() }
         add("editor:toggle-soft-wrap", nil) { [self] in updateSettings { $0.wrapLines.toggle() } }
         add("editor:increase-font-size", "⌘=") { [self] in updateSettings { $0.fontSize += 1 } }
         add("editor:decrease-font-size", "⌘-") { [self] in updateSettings { $0.fontSize = max(6, $0.fontSize - 1) } }
@@ -77,13 +78,5 @@ extension Workspace {
 
     func togglePalette(_ mode: PaletteMode) {
         palette = palette == mode ? nil : mode
-    }
-
-    private func showFinder(_ action: NSTextFinder.Action) {
-        guard let tv = activeController?.textView else { return }
-        let item = NSMenuItem()
-        item.tag = action.rawValue
-        tv.window?.makeFirstResponder(tv)
-        tv.performTextFinderAction(item)
     }
 }
