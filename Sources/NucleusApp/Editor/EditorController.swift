@@ -153,7 +153,7 @@ final class EditorController: NSObject, NSTextViewDelegate {
         let rulersChanged = scrollView.rulersVisible != settings.showLineNumbers
         scrollView.rulersVisible = settings.showLineNumbers
         ruler.updateThickness()
-        if rulersChanged { scrollToLeftEdge() }
+        if rulersChanged { undoGutterShift() }
 
         scopeColors = [:]
         for scope in ["keyword", "string", "comment", "number", "type", "function",
@@ -218,6 +218,19 @@ final class EditorController: NSObject, NSTextViewDelegate {
         scrollView.reflectScrolledClipView(clip)
     }
 
+    /// When AppKit tiles the gutter in, it shifts the clip view by the gutter's width so
+    /// the content doesn't appear to move — which hides the start of every line. Undo
+    /// exactly that shift (a larger offset is a real horizontal scroll and is kept).
+    /// Runs on the next turn of the run loop, after AppKit has finished tiling.
+    private func undoGutterShift() {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let x = self.scrollView.contentView.bounds.origin.x
+            let gutter = self.scrollView.rulersVisible ? self.ruler.ruleThickness : 0
+            if x > 0 && x <= gutter + 2 { self.scrollToLeftEdge() }
+        }
+    }
+
     func setGrammar(_ grammar: Grammar?) {
         highlighter = grammar.map(Highlighter.init(grammar:))
         textView.continuesMarkdownLists = grammar?.name == "Markdown"
@@ -248,10 +261,12 @@ final class EditorController: NSObject, NSTextViewDelegate {
 
     @objc private func viewportResized(_ note: Notification) {
         fitToViewport()
+        undoGutterShift()
     }
 
     func didBecomeActive() {
         fitToViewport()
+        undoGutterShift()
         reportCursor()
         scheduleGitDiff(immediately: true)
     }
