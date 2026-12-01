@@ -96,7 +96,19 @@ struct NucleusCommands: Commands {
 
         CommandGroup(replacing: .printItem) {}
 
-        CommandGroup(after: .textEditing) {
+        // Replaces SwiftUI's default Find/Spelling group: its Find items didn't reach the
+        // AppKit editor. These route straight to the active editor's find bar.
+        CommandGroup(replacing: .textEditing) {
+            Button("Find…") { run("find-and-replace:show") }
+                .keyboardShortcut("f")
+            Button("Find and Replace…") { run("find-and-replace:show-replace") }
+                .keyboardShortcut("f", modifiers: [.command, .option])
+            Button("Find Next") { run("find-and-replace:find-next") }
+                .keyboardShortcut("g")
+            Button("Find Previous") { run("find-and-replace:find-previous") }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+            Button("Use Selection for Find") { run("find-and-replace:use-selection") }
+                .keyboardShortcut("e")
             Divider()
             Button("Toggle Line Comments") { run("editor:toggle-line-comments") }
                 .keyboardShortcut("/")
