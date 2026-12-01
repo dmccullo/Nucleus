@@ -1,5 +1,6 @@
 # Architecture
 
+## 
 Nucleus has two layers.
 
 ```
@@ -54,3 +55,8 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - The regex highlighter re-scans the whole buffer on each edit. That's fine for typical source files. Files over 2 MB aren't highlighted. The plan is to move to tree-sitter for incremental parsing.
 - The gutter uses TextKit 1 glyph APIs. A TextKit 2 port should come with the tree-sitter work.
 - There's one window per app instance. Multi-window support means moving `Workspace` into a per-window `@StateObject`.
+## Features and items to address
+- Folder view needs to have multiple sources opened with the title of the top folder for each group identified and Highlighted.
+- The highlight should switch to the source folder of each file as you click on the tab
+- When I hit Enter in Markdown in a list, it should automatically add a - 
+- I will keep thinking as I use this.
