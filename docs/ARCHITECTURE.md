@@ -63,5 +63,5 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - [x] Push from the git panel (commits made in Nucleus stayed local)
 - [x] Find & replace found nothing (macOS's find bar didn't work with this editor) — replaced with Nucleus's own find bar
 - [x] Files open with the start of each line hidden behind the line numbers
-- [ ] Line numbers sit ~44px in from the left edge / sideways scroll back on short files — gutter rebuilt as a side-by-side view, waiting for your rebuild to confirm
+- [x] Line numbers sit ~44px in from the left edge / sideways scroll back on short files — gutter rebuilt as a side-by-side view
 - [ ] I will keep thinking as I use this.
