@@ -447,6 +447,69 @@ final class Workspace: ObservableObject {
 
     func openConfigFile() { openFile(NucleusPaths.config) }
 
+    /// Where theme submissions go.
+    static let projectRepository = URL(string: "https://github.com/dmccullo/Nucleus")!
+
+    /// Writes a custom theme to `~/.nucleus/themes/<slug>.json` and switches to it.
+    /// `replacing` is the theme's previous name when editing, so a rename doesn't
+    /// leave the old file behind. Returns false (with a notice) if it couldn't save.
+    @discardableResult
+    func saveTheme(_ theme: Theme, replacing originalName: String? = nil) -> Bool {
+        var theme = theme
+        theme.name = theme.name.trimmingCharacters(in: .whitespaces)
+        guard !theme.name.isEmpty, !Theme.builtIn.contains(where: { $0.name == theme.name }) else {
+            notify("Choose a name that isn't a built-in theme.", .error)
+            return false
+        }
+        NucleusPaths.ensureExists()
+        let url = NucleusPaths.themes.appendingPathComponent("\(theme.fileSlug).json")
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try encoder.encode(theme).write(to: url, options: .atomic)
+            if let originalName, originalName != theme.name,
+               let old = themes.first(where: { $0.name == originalName }), !old.isBuiltIn {
+                let oldURL = NucleusPaths.themes.appendingPathComponent("\(old.fileSlug).json")
+                if oldURL != url { try? FileManager.default.removeItem(at: oldURL) }
+            }
+        } catch {
+            notify("Couldn't save the theme: \(error.localizedDescription)", .error)
+            return false
+        }
+        reloadThemes()
+        updateSettings { $0.theme = theme.name }
+        notify("Saved theme “\(theme.name)”", .success)
+        return true
+    }
+
+    /// Opens a pre-filled GitHub issue containing the theme's JSON.
+    func submitTheme(_ theme: Theme) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let json = (try? encoder.encode(theme)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        let body = """
+        I'd like to submit a theme for Nucleus.
+
+        **Name:** \(theme.name)
+        **Dark theme:** \(theme.isDark ? "yes" : "no")
+
+        <!-- A screenshot of the theme in use helps reviewers. Drag one in here. -->
+
+        ```json
+        \(json)
+        ```
+        """
+        var components = URLComponents(url: Self.projectRepository.appendingPathComponent("issues/new"),
+                                       resolvingAgainstBaseURL: false)
+        components?.queryItems = [
+            URLQueryItem(name: "title", value: "Theme submission: \(theme.name)"),
+            URLQueryItem(name: "body", value: body)
+        ]
+        guard let url = components?.url else { return }
+        NSWorkspace.shared.open(url)
+        notify("Opened a GitHub issue for “\(theme.name)” — review it and click Submit.", .info)
+    }
+
     // MARK: Git
 
     func refreshGit() {

@@ -200,3 +200,36 @@ final class TextSearchTests: XCTestCase {
         XCTAssertEqual(TextSearch.matches(of: "", in: "text", options: FindOptions()), [])
     }
 }
+
+final class ThemeTests: XCTestCase {
+    func testBuiltInThemesAreComplete() {
+        XCTAssertEqual(Set(Theme.builtIn.map(\.name)).count, Theme.builtIn.count, "theme names must be unique")
+        for theme in Theme.builtIn {
+            for hex in theme.allColors {
+                XCTAssertTrue(Theme.isValidHex(hex), "\(theme.name): \(hex)")
+            }
+            for scope in Theme.scopes {
+                XCTAssertNotNil(theme.syntax[scope], "\(theme.name) is missing \(scope)")
+            }
+        }
+    }
+
+    func testThemeRoundTripsThroughJSON() throws {
+        let data = try JSONEncoder().encode(Theme.desertNight)
+        XCTAssertEqual(try JSONDecoder().decode(Theme.self, from: data), Theme.desertNight)
+    }
+
+    func testFileSlug() {
+        XCTAssertEqual(Theme.desertMotel.fileSlug, "desert-motel")
+        var t = Theme.oneDark
+        t.name = "My  Theme! 2"
+        XCTAssertEqual(t.fileSlug, "my-theme-2")
+    }
+
+    func testHexValidation() {
+        XCTAssertTrue(Theme.isValidHex("#A1B2C3"))
+        XCTAssertTrue(Theme.isValidHex("#A1B2C3FF"))
+        XCTAssertFalse(Theme.isValidHex("#GGG000"))
+        XCTAssertFalse(Theme.isValidHex("#123"))
+    }
+}

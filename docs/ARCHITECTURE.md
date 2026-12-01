@@ -38,6 +38,7 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - **EditorController** owns one document's text stack: an explicit TextKit 1 stack (`NSTextStorage` → `NSLayoutManager` → `NSTextContainer` → `CodeTextView`) inside an `NSScrollView`, with the `LineNumberRuler` gutter laid out beside it by `EditorContainerView` (not an `NSRulerView`, whose floating placement hid the start of each line). Controllers are cached on their documents, so switching tabs keeps undo history, the selection and the scroll position.
 - **Highlighting** runs off the main thread on every edit. A version counter drops stale results. Colours go in as *temporary attributes* on the layout manager, which means no re-layout, no undo entries, and nothing saved to disk. Highlighting is skipped while an input method is composing text.
 - **Project folders**: `Workspace.roots` holds every open folder (remembered between launches). The *active folder* is the one containing the active tab's file, falling back to the folder last clicked in the tree. The tree highlights it, the git panel acts on it, and each folder keeps its own git state so gutters and badges work everywhere.
+- **Themes**: built-in themes live in `Theme.builtIn`; custom ones are JSON in `~/.nucleus/themes/`. Settings › Themes (`ThemeGalleryView`) draws each theme as a live miniature window (`ThemePreview`), and `ThemeEditorView` edits one with a live preview. *Submit to Nucleus* opens a pre-filled GitHub issue with the theme's JSON.
 - **EditorStatus** is a separate small `ObservableObject` for the caret position, so moving the cursor only re-renders the status bar.
 
 ## Packages
@@ -64,4 +65,7 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - [x] Find & replace found nothing (macOS's find bar didn't work with this editor) — replaced with Nucleus's own find bar
 - [x] Files open with the start of each line hidden behind the line numbers
 - [x] Line numbers sit ~44px in from the left edge / sideways scroll back on short files — gutter rebuilt as a side-by-side view
+- [ ] I would like some themes — built, waiting for your rebuild to confirm
+    - [ ] maybe a dark theme and a teal and orange theme like Asteroid City style — added Midnight (dark), Desert Motel (teal & orange on sand) and Desert Night (its dark version)
+    - [ ] Maybe with a picture of how the theme looks added to each theme. and an editor if you want to make your own theme and a button in the editor to submit it to the project. — Settings › Themes shows a live preview of every theme; the theme editor has colour pickers, a live preview, Save, and Submit to Nucleus (opens a pre-filled GitHub issue)
 - [ ] I will keep thinking as I use this.

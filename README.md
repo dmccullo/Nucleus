@@ -13,7 +13,7 @@ Atom showed that an editor could be friendly, good-looking and endlessly hackabl
 | **Editor** | Tabs that keep undo history and scroll position, syntax highlighting for 14 languages, auto-indent, Markdown lists that continue on Enter, soft tabs, current-line highlight, soft wrap, find & replace with match case, whole word and regex with `$1` groups (⌘F / ⌥⌘F) |
 | **Navigation** | Command palette (⇧⌘P), fuzzy file finder (⌘P), go to line (⌃G), resizable tree view (⌘\\) that holds several project folders, highlights the active tab's folder and reveals its file |
 | **Git** | Live gutter markers that diff the *unsaved* buffer against HEAD, a changes panel (⌃9), stage/unstage, commit (⌘↩), commit & push (⇧⌘↩), branch shown in the status bar, coloured file badges in the tree — per project folder |
-| **Themes** | One Dark and One Light built in, plus JSON themes in `~/.nucleus/themes/` |
+| **Themes** | One Dark, One Light, Midnight, Desert Motel and Desert Night built in; a gallery with live previews (Settings › Themes); a theme editor with colour pickers, and *Submit to Nucleus* to share yours |
 | **Settings** | `~/.nucleus/config.json`, which reloads as soon as you save it from inside Nucleus, plus a Settings window (⌘,) |
 | **Packages** | JavaScript packages in `~/.nucleus/packages/` with an Atom-style `module.exports = { activate() {} }` API. Packages can also add grammars or themes without writing any code |
 

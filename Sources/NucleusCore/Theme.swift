@@ -88,7 +88,91 @@ public extension Theme {
         ]
     )
 
-    static let builtIn: [Theme] = [.oneDark, .oneLight]
+    /// Teal and orange on sand — a sun-bleached, mid-century desert palette.
+    static let desertMotel = Theme(
+        name: "Desert Motel",
+        isDark: false,
+        ui: .init(
+            background: "#F7EBD3", foreground: "#34484D", sidebar: "#A9DDD6",
+            gutter: "#F7EBD3", gutterText: "#B59F7E", selection: "#F6C9A0",
+            currentLine: "#F2E2C4", cursor: "#E5672F", tabActive: "#F7EBD3",
+            tabInactive: "#EFDDBB", border: "#D9C49F", accent: "#E5672F",
+            gitAdded: "#4E9F8C", gitModified: "#D9932F", gitDeleted: "#C8513F"
+        ),
+        syntax: [
+            "keyword": "#D45A2A", "string": "#3E8F84", "comment": "#A69479",
+            "number": "#C77D2E", "type": "#2F7E8C", "function": "#2B6E8A",
+            "constant": "#C77D2E", "operator": "#8C6E4A", "tag": "#D45A2A",
+            "attribute": "#B7792A", "variable": "#9C4F5A", "punctuation": "#5E6B66"
+        ]
+    )
+
+    /// Desert Motel after sundown: deep teal with orange and sand.
+    static let desertNight = Theme(
+        name: "Desert Night",
+        isDark: true,
+        ui: .init(
+            background: "#183236", foreground: "#F1E4CC", sidebar: "#13292C",
+            gutter: "#183236", gutterText: "#4F7470", selection: "#2F5552",
+            currentLine: "#1E3C40", cursor: "#F4924A", tabActive: "#183236",
+            tabInactive: "#13292C", border: "#0E1F21", accent: "#F4924A",
+            gitAdded: "#7FD1B9", gitModified: "#F2C46D", gitDeleted: "#F07B6B"
+        ),
+        syntax: [
+            "keyword": "#F4924A", "string": "#8ED8C8", "comment": "#5F8884",
+            "number": "#F6C177", "type": "#7FCFE0", "function": "#F2D6A2",
+            "constant": "#F6C177", "operator": "#E8A87C", "tag": "#F4924A",
+            "attribute": "#F6C177", "variable": "#F4A6A6", "punctuation": "#C9BBA4"
+        ]
+    )
+
+    /// A deep, near-black dark theme with bright, high-contrast syntax colours.
+    static let midnight = Theme(
+        name: "Midnight",
+        isDark: true,
+        ui: .init(
+            background: "#0D1117", foreground: "#C9D1D9", sidebar: "#010409",
+            gutter: "#0D1117", gutterText: "#3D444D", selection: "#264F78",
+            currentLine: "#161B22", cursor: "#58A6FF", tabActive: "#0D1117",
+            tabInactive: "#010409", border: "#21262D", accent: "#58A6FF",
+            gitAdded: "#3FB950", gitModified: "#D29922", gitDeleted: "#F85149"
+        ),
+        syntax: [
+            "keyword": "#FF7B72", "string": "#A5D6FF", "comment": "#8B949E",
+            "number": "#79C0FF", "type": "#FFA657", "function": "#D2A8FF",
+            "constant": "#79C0FF", "operator": "#FF7B72", "tag": "#7EE787",
+            "attribute": "#79C0FF", "variable": "#FFA657", "punctuation": "#C9D1D9"
+        ]
+    )
+
+    static let builtIn: [Theme] = [.oneDark, .oneLight, .midnight, .desertMotel, .desertNight]
+
+    /// Every syntax scope a theme can colour, in display order.
+    static let scopes = ["keyword", "string", "comment", "number", "type", "function",
+                         "constant", "operator", "tag", "attribute", "variable", "punctuation"]
+
+    var isBuiltIn: Bool { Theme.builtIn.contains { $0.name == name } }
+
+    /// "#RRGGBB" or "#RRGGBBAA".
+    static func isValidHex(_ hex: String) -> Bool {
+        let digits = hex.hasPrefix("#") ? hex.dropFirst() : Substring(hex)
+        return (digits.count == 6 || digits.count == 8) && digits.allSatisfy(\.isHexDigit)
+    }
+
+    /// Every colour in the theme, for validation.
+    var allColors: [String] {
+        let u = ui
+        return [u.background, u.foreground, u.sidebar, u.gutter, u.gutterText, u.selection,
+                u.currentLine, u.cursor, u.tabActive, u.tabInactive, u.border, u.accent,
+                u.gitAdded, u.gitModified, u.gitDeleted] + Array(syntax.values)
+    }
+
+    /// A file-name-safe slug: "Desert Night" → "desert-night".
+    var fileSlug: String {
+        let allowed = name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }
+        let slug = String(allowed).split(separator: "-").joined(separator: "-")
+        return slug.isEmpty ? "theme" : slug
+    }
 }
 
 public enum ThemeStore {

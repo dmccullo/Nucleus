@@ -45,3 +45,12 @@ enum EditorFont {
         return NSFont(name: name, size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
     }
 }
+
+extension Color {
+    /// "#RRGGBB" in sRGB, for saving themes picked with a ColorPicker.
+    var hexString: String {
+        let ns = NSColor(self).usingColorSpace(.sRGB) ?? NSColor(self)
+        func byte(_ v: CGFloat) -> Int { Int((max(0, min(1, v)) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", byte(ns.redComponent), byte(ns.greenComponent), byte(ns.blueComponent))
+    }
+}

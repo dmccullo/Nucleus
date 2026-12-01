@@ -3,9 +3,23 @@
 import SwiftUI
 import NucleusCore
 
-/// ⌘, — a friendly front-end to `~/.nucleus/config.json`. Everything here is also
-/// editable as JSON, Atom-style.
+/// ⌘, — a friendly front-end to `~/.nucleus/config.json` plus the theme gallery.
+/// Everything here is also editable as JSON, Atom-style.
 struct SettingsView: View {
+    @EnvironmentObject private var ws: Workspace
+
+    var body: some View {
+        TabView {
+            GeneralSettingsView()
+                .tabItem { Label("General", systemImage: "gearshape") }
+            ThemeGalleryView()
+                .tabItem { Label("Themes", systemImage: "paintpalette") }
+                .frame(minWidth: 820, minHeight: 560)
+        }
+    }
+}
+
+private struct GeneralSettingsView: View {
     @EnvironmentObject private var ws: Workspace
 
     var body: some View {
