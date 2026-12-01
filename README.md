@@ -19,7 +19,7 @@ Atom showed that an editor could be friendly, good-looking and endlessly hackabl
 
 ## Getting started
 
-Requirements: macOS 14 Sonoma or later, Xcode 15.3 or later (Swift 5.9+).
+Requirements: a Mac with Apple silicon, macOS 14 Sonoma or later, Xcode 15.3 or later (Swift 5.9+).
 
 ```bash
 git clone https://github.com/<you>/nucleus.git

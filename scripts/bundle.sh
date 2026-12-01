@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds a release binary and wraps it in Nucleus.app (ad-hoc signed) under ./dist.
+# Builds an Apple silicon (arm64) release binary and wraps it in Nucleus.app
+# (ad-hoc signed) under ./dist. Intel Macs are not supported.
 # Usage: scripts/bundle.sh [version]
 set -euo pipefail
 
@@ -8,8 +9,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/dist/Nucleus.app"
 
 cd "$ROOT"
-swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Nucleus"
+swift build -c release --arch arm64
+BIN="$(swift build -c release --arch arm64 --show-bin-path)/Nucleus"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
