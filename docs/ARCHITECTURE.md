@@ -20,7 +20,7 @@ Nucleus has two layers.
 
 ## Why native?
 
-Atom's main weakness was Electron: slow start-up, heavy memory use, and typing that lagged on big files. Nucleus uses `NSTextView` for text, so it gets native input methods, accessibility, spell-check plumbing, the system find bar and smooth scrolling without extra work. Packages run in JavaScriptCore, which ships with macOS, so Nucleus keeps Atom's hackability without bundling a browser.
+Atom's main weakness was Electron: slow start-up, heavy memory use, and typing that lagged on big files. Nucleus uses `NSTextView` for text, so it gets native input methods, accessibility and smooth scrolling without extra work. Packages run in JavaScriptCore, which ships with macOS, so Nucleus keeps Atom's hackability without bundling a browser.
 
 ## NucleusCore
 
@@ -62,4 +62,5 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - [x] When I hit Enter in Markdown in a list, it should automatically add a -
 - [x] Push from the git panel (commits made in Nucleus stayed local)
 - [x] Find & replace found nothing (macOS's find bar didn't work with this editor) — replaced with Nucleus's own find bar
+- [ ] Files open with the start of each line hidden behind the line numbers — fix pushed, waiting for your rebuild to confirm
 - [ ] I will keep thinking as I use this.
