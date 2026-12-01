@@ -70,8 +70,8 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
     - [x] maybe a dark theme and a teal and orange theme like Asteroid City style — added Midnight (dark), Desert Motel (teal & orange on sand) and Desert Night (its dark version)
     - [x] Maybe with a picture of how the theme looks added to each theme. and an editor if you want to make your own theme and a button in the editor to submit it to the project. — Settings › Themes shows a live preview of every theme; the theme editor has colour pickers, a live preview, Save, and Submit to Nucleus (opens a pre-filled GitHub issue)
     - [x] Delete a custom theme — trash button on its card, in its right-click menu and in the editor (moves the file to the Trash)
-- [ ] A logo for the app — icon drawn (`Resources/AppIcon/icon.svg`), built into Nucleus.app by `scripts/bundle.sh`; waiting for your rebuild to confirm
-- [ ] A help file (shortcuts, themes, connecting GitHub…) — docs/HELP.md, shipped in the app under Help → Nucleus Help (⇧⌘/); waiting for your rebuild to confirm
-- [ ] A terminal that opens at the bottom or the left (your choice), running commands from the folder of the file being edited — SwiftTerm panel, ⌃`; waiting for your rebuild to confirm
-- [ ] A quick way to test a Python or Rust file — Run File (⌘R) saves and runs the file in the terminal; waiting for your rebuild to confirm
+- [x] A logo for the app — icon drawn (`Resources/AppIcon/icon.svg`), built into Nucleus.app by `scripts/bundle.sh`
+- [x] A help file (shortcuts, themes, connecting GitHub…) — docs/HELP.md, shipped in the app under Help → Nucleus Help (⇧⌘/)
+- [x] A terminal that opens at the bottom or the left (your choice), running commands from the folder of the file being edited — SwiftTerm panel, ⌃`
+- [x] A quick way to test a Python or Rust file — Run File (⌘R) saves and runs the file in the terminal
 - [ ] I will keep thinking as I use this.
