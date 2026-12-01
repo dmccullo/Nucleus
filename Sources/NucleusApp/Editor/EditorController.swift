@@ -22,6 +22,8 @@ final class EditorController: NSObject, NSTextViewDelegate {
     /// Each tab gets its own undo stack (NSTextView would otherwise share the window's).
     private let undoStack = UndoManager()
     private var highlightVersion = 0
+    /// Whether the editor has been scrolled to its top-left after first getting a size.
+    private var hasSetInitialScroll = false
     private var searchQuery = ""
     private var searchOptions = FindOptions()
     private var searchMatches: [NSRange] = []
@@ -148,8 +150,10 @@ final class EditorController: NSObject, NSTextViewDelegate {
         matchColor = NSColor(hex: theme.ui.accent).withAlphaComponent(0.22)
         currentMatchColor = NSColor(hex: theme.ui.accent).withAlphaComponent(0.55)
         highlightMatches()
+        let rulersChanged = scrollView.rulersVisible != settings.showLineNumbers
         scrollView.rulersVisible = settings.showLineNumbers
         ruler.updateThickness()
+        if rulersChanged { scrollToLeftEdge() }
 
         scopeColors = [:]
         for scope in ["keyword", "string", "comment", "number", "type", "function",
@@ -198,7 +202,20 @@ final class EditorController: NSObject, NSTextViewDelegate {
             container.containerSize = NSSize(width: size.width, height: .greatestFiniteMagnitude)
         }
         textView.sizeToFit()
+        // When the gutter is tiled in, the clip view can end up scrolled sideways by
+        // the gutter's width, hiding the start of every line. Start at the left edge.
+        if !hasSetInitialScroll {
+            hasSetInitialScroll = true
+            scrollToLeftEdge()
+        }
         ruler.needsDisplay = true
+    }
+
+    private func scrollToLeftEdge() {
+        let clip = scrollView.contentView
+        guard clip.bounds.origin.x != 0 else { return }
+        clip.scroll(to: NSPoint(x: 0, y: clip.bounds.origin.y))
+        scrollView.reflectScrolledClipView(clip)
     }
 
     func setGrammar(_ grammar: Grammar?) {
