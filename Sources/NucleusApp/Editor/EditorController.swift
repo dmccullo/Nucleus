@@ -194,6 +194,7 @@ final class EditorController: NSObject, NSTextViewDelegate {
 
     func setGrammar(_ grammar: Grammar?) {
         highlighter = grammar.map(Highlighter.init(grammar:))
+        textView.continuesMarkdownLists = grammar?.name == "Markdown"
         scheduleHighlight()
     }
 
@@ -279,7 +280,7 @@ final class EditorController: NSObject, NSTextViewDelegate {
 
     private func scheduleGitDiff(immediately: Bool = false) {
         gitTask?.cancel()
-        guard let repo = workspace?.repo, let url = document?.url else {
+        guard let url = document?.url, let repo = workspace?.repo(for: url) else {
             ruler.lineChanges = []
             return
         }

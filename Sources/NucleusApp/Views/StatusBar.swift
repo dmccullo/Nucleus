@@ -46,9 +46,7 @@ struct StatusBar: View {
 
     private var activePath: String {
         guard let url = ws.activeDocument?.url else { return ws.activeDocument == nil ? "" : "untitled" }
-        if let root = ws.rootURL, url.path.hasPrefix(root.path + "/") {
-            return String(url.path.dropFirst(root.path.count + 1))
-        }
+        if let relative = ws.projectRelativePath(of: url) { return relative }
         return (url.path as NSString).abbreviatingWithTildeInPath
     }
 }

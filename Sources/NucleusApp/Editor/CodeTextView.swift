@@ -1,19 +1,21 @@
 // Copyright (C) 2026 The Nucleus Contributors. GPL-3.0-or-later.
-// this is a test
 
 import AppKit
+import NucleusCore
 
 /// NSTextView tuned for code: current-line highlight, auto-indent, soft tabs.
 final class CodeTextView: NSTextView {
     var currentLineColor: NSColor?
     var tabWidth = 4
     var insertSpaces = true
+    /// Enter continues "- ", "1. " and "- [ ] " lists (set for Markdown files).
+    var continuesMarkdownLists = false
 
     override func drawBackground(in rect: NSRect) {
         super.drawBackground(in: rect)
         guard let color = currentLineColor, let lineRect = currentLineRect() else { return }
         color.setFill()
-        lineRect.intersection(rect).fill() --
+        lineRect.intersection(rect).fill()
     }
 
     /// Rect of the line fragment holding the caret (nil when there's a selection).
@@ -51,6 +53,22 @@ final class CodeTextView: NSTextView {
         let lineRange = ns.lineRange(for: NSRange(location: sel.location, length: 0))
         let beforeCaret = ns.substring(with: NSRange(location: lineRange.location,
                                                      length: sel.location - lineRange.location))
+
+        if continuesMarkdownLists, sel.length == 0, let item = MarkdownLists.item(in: beforeCaret) {
+            let lineEnd = NSMaxRange(lineRange)
+            let afterCaret = ns.substring(with: NSRange(location: sel.location, length: lineEnd - sel.location))
+            if item.isEmpty && afterCaret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                // Enter on an empty item ends the list: clear the marker, stay on the line.
+                let marker = NSRange(location: lineRange.location, length: sel.location - lineRange.location)
+                if shouldChangeText(in: marker, replacementString: "") {
+                    textStorage?.replaceCharacters(in: marker, with: "")
+                    didChangeText()
+                }
+            } else {
+                insertText("\n" + item.continuation, replacementRange: sel)
+            }
+            return
+        }
         var indent = String(beforeCaret.prefix { $0 == " " || $0 == "\t" })
         let trimmed = beforeCaret.trimmingCharacters(in: .whitespaces)
         if let last = trimmed.last, "{[(".contains(last) {

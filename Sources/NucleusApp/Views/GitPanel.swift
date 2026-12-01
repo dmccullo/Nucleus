@@ -31,12 +31,22 @@ struct GitPanel: View {
     }
 
     private var staged: [GitFileStatus] { ws.gitFiles.filter(\.isStaged) }
+    private var cannotCommit: Bool {
+        staged.isEmpty || ws.commitMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
     private var unstaged: [GitFileStatus] { ws.gitFiles.filter { $0.isUnstaged } }
 
     private var header: some View {
         HStack {
             Label(ws.branch ?? "Git", systemImage: "arrow.triangle.branch")
                 .font(.callout.weight(.semibold))
+            if ws.roots.count > 1, let root = ws.activeRootURL {
+                Text(root.lastPathComponent)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .help("Git acts on the folder of the active tab")
+            }
             Spacer()
             Button { ws.refreshGit() } label: { Image(systemName: "arrow.clockwise") }
                 .buttonStyle(.borderless)
@@ -142,8 +152,29 @@ struct GitPanel: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(staged.isEmpty || ws.commitMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(cannotCommit)
             .keyboardShortcut(.return, modifiers: .command)
+
+            Button {
+                ws.commitAndPush()
+            } label: {
+                Text("Commit & Push").frame(maxWidth: .infinity)
+            }
+            .disabled(cannotCommit)
+            .keyboardShortcut(.return, modifiers: [.command, .shift])
+            .help("Commit, then push to the remote (⇧⌘↩)")
+
+            if let state = ws.activeGit, state.ahead > 0 || !state.hasUpstream {
+                Button {
+                    ws.push()
+                } label: {
+                    Label(state.hasUpstream
+                          ? "Push \(state.ahead) commit\(state.ahead == 1 ? "" : "s")"
+                          : "Publish branch to origin",
+                          systemImage: "arrow.up.circle")
+                        .frame(maxWidth: .infinity)
+                }
+            }
         }
         .padding(12)
     }

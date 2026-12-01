@@ -160,6 +160,22 @@ public struct GitRepository: Sendable {
         }
     }
 
+    /// Whether the branch has an upstream, and how many local commits it lacks.
+    public func upstreamStatus() -> (hasUpstream: Bool, ahead: Int) {
+        let r = run(["rev-list", "--count", "@{upstream}..HEAD"])
+        guard r.status == 0 else { return (false, 0) }
+        return (true, Int(r.stdout.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0)
+    }
+
+    /// Pushes the current branch, creating the upstream on `origin` the first time.
+    public func push() throws {
+        if upstreamStatus().hasUpstream {
+            try check(run(["push"]))
+        } else {
+            try check(run(["push", "-u", "origin", "HEAD"]))
+        }
+    }
+
     public func stage(_ path: String) throws { try check(run(["add", "--", path])) }
     public func unstage(_ path: String) throws { try check(run(["restore", "--staged", "--", path])) }
     public func stageAll() throws { try check(run(["add", "-A"])) }

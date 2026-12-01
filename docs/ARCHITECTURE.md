@@ -1,6 +1,5 @@
 # Architecture
 
-## 
 Nucleus has two layers.
 
 ```
@@ -35,9 +34,10 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 
 ## NucleusApp
 
-- **Workspace** is the single source of truth for the window: project folder, file tree, open documents, settings, themes, git state and notifications. It's `@MainActor`. Slow work (walking the file tree, running git) happens in `Task.detached`, and the results are published back on the main actor.
+- **Workspace** is the single source of truth for the window: project folders, file trees, open documents, settings, themes, git state and notifications. It's `@MainActor`. Slow work (walking the file tree, running git) happens in `Task.detached`, and the results are published back on the main actor.
 - **EditorController** owns one document's text stack: an explicit TextKit 1 stack (`NSTextStorage` → `NSLayoutManager` → `NSTextContainer` → `CodeTextView`) inside an `NSScrollView` with a `LineNumberRuler`. Controllers are cached on their documents, so switching tabs keeps undo history, the selection and the scroll position.
 - **Highlighting** runs off the main thread on every edit. A version counter drops stale results. Colours go in as *temporary attributes* on the layout manager, which means no re-layout, no undo entries, and nothing saved to disk. Highlighting is skipped while an input method is composing text.
+- **Project folders**: `Workspace.roots` holds every open folder (remembered between launches). The *active folder* is the one containing the active tab's file, falling back to the folder last clicked in the tree. The tree highlights it, the git panel acts on it, and each folder keeps its own git state so gutters and badges work everywhere.
 - **EditorStatus** is a separate small `ObservableObject` for the caret position, so moving the cursor only re-renders the status bar.
 
 ## Packages
@@ -55,8 +55,10 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - The regex highlighter re-scans the whole buffer on each edit. That's fine for typical source files. Files over 2 MB aren't highlighted. The plan is to move to tree-sitter for incremental parsing.
 - The gutter uses TextKit 1 glyph APIs. A TextKit 2 port should come with the tree-sitter work.
 - There's one window per app instance. Multi-window support means moving `Workspace` into a per-window `@StateObject`.
+
 ## Features and items to address
-- Folder view needs to have multiple sources opened with the title of the top folder for each group identified and Highlighted.
-- The highlight should switch to the source folder of each file as you click on the tab
-- When I hit Enter in Markdown in a list, it should automatically add a - 
-- I will keep thinking as I use this.
+- [x] Folder view needs to have multiple sources opened with the title of the top folder for each group identified and Highlighted.
+- [x] The highlight should switch to the source folder of each file as you click on the tab
+- [x] When I hit Enter in Markdown in a list, it should automatically add a -
+- [x] Push from the git panel (commits made in Nucleus stayed local)
+- [ ] I will keep thinking as I use this.

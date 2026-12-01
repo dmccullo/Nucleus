@@ -66,7 +66,7 @@ struct CommandPalette: View {
     private var placeholder: String {
         switch mode {
         case .commands: "Search commands…"
-        case .files: ws.rootURL == nil ? "Open a folder to search its files" : "Go to file…"
+        case .files: ws.roots.isEmpty ? "Open a folder to search its files" : "Go to file…"
         case .goToLine: "Line number (of \(ws.activeController?.lineStarts.count ?? 0))"
         }
     }
@@ -80,10 +80,7 @@ struct CommandPalette: View {
                      shortcut: cmd.shortcut, action: cmd.action)
             }
         case .files:
-            let root = ws.rootURL?.path ?? ""
-            func relative(_ url: URL) -> String {
-                url.path.hasPrefix(root + "/") ? String(url.path.dropFirst(root.count + 1)) : url.path
-            }
+            func relative(_ url: URL) -> String { ws.projectRelativePath(of: url) ?? url.path }
             let files = FuzzyMatch.filter(ws.allFiles, query: query) { relative($0.url) }
             return files.prefix(200).map { node in
                 Item(id: node.url.path, title: node.name, subtitle: relative(node.url),

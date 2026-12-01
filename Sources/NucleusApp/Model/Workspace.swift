@@ -20,15 +20,36 @@ struct Notice: Identifiable, Equatable {
     let kind: Kind
 }
 
+/// A top-level folder in the project. A project can hold several.
+struct ProjectRoot: Identifiable, Equatable {
+    var id: URL { url }
+    let url: URL
+    var nodes: [FileNode] = []
+    var name: String { url.lastPathComponent }
+}
+
+/// Git state for one project folder.
+struct RootGit {
+    let repo: GitRepository
+    var files: [GitFileStatus]
+    var branch: String?
+    var hasUpstream: Bool
+    var ahead: Int
+}
+
 enum PaletteMode: Equatable {
     case commands, files, goToLine
 }
 
-/// The window's state: project folder, open tabs, settings, git and commands.
+/// The window's state: project folders, open tabs, settings, git and commands.
 @MainActor
 final class Workspace: ObservableObject {
-    @Published var rootURL: URL? = nil
-    @Published var tree: [FileNode] = []
+    /// Every folder open in the project tree, in the order they were added.
+    @Published var roots: [ProjectRoot] = []
+    /// The folder the user last picked in the tree; used when no file is active.
+    @Published var focusedRootURL: URL? = nil
+    /// Git state per project folder (keyed by the folder's URL).
+    @Published private(set) var git: [URL: RootGit] = [:]
     @Published var documents: [EditorDocument] = []
     @Published var activeID: UUID? = nil
     @Published var settings: EditorSettings
@@ -36,14 +57,11 @@ final class Workspace: ObservableObject {
     @Published var showSidebar = true
     @Published var showGitPanel = false
     @Published var palette: PaletteMode? = nil
-    @Published var gitFiles: [GitFileStatus] = []
-    @Published var branch: String? = nil
     @Published var notices: [Notice] = []
     @Published var commitMessage = ""
 
     let status = EditorStatus()
     let commands = CommandRegistry()
-    private(set) var repo: GitRepository?
     private(set) lazy var packages = PackageManager(workspace: self)
     private var started = false
 
@@ -59,13 +77,72 @@ final class Workspace: ObservableObject {
         guard !started else { return }
         started = true
         packages.loadAll()
+        restoreFolders()
         openLaunchArguments()
     }
 
     var theme: Theme { ThemeStore.named(settings.theme, in: themes) }
     var activeDocument: EditorDocument? { documents.first { $0.id == activeID } }
     var activeController: EditorController? { activeDocument?.controller }
-    var allFiles: [FileNode] { FileNode.flattenFiles(tree) }
+    var allFiles: [FileNode] { roots.flatMap { FileNode.flattenFiles($0.nodes) } }
+
+    // MARK: Project folders
+
+    /// The folder holding the active tab's file, else the last folder picked in the
+    /// tree, else the first folder. The tree highlights it; git acts on it.
+    var activeRootURL: URL? {
+        if let url = activeDocument?.url, let root = rootURL(containing: url) { return root }
+        if let focused = focusedRootURL, roots.contains(where: { $0.url == focused }) { return focused }
+        return roots.first?.url
+    }
+
+    /// Kept for code that thinks in terms of "the" project folder.
+    var rootURL: URL? { activeRootURL }
+
+    /// The deepest project folder containing `url`.
+    func rootURL(containing url: URL) -> URL? {
+        let path = url.standardizedFileURL.path
+        return roots
+            .filter { path == $0.url.path || path.hasPrefix($0.url.path + "/") }
+            .max { $0.url.path.count < $1.url.path.count }?.url
+    }
+
+    var activeGit: RootGit? { activeRootURL.flatMap { git[$0] } }
+    var repo: GitRepository? { activeGit?.repo }
+    var gitFiles: [GitFileStatus] { activeGit?.files ?? [] }
+    var branch: String? { activeGit?.branch }
+
+    /// The repository for a file, so the gutter works in every open folder.
+    func repo(for fileURL: URL) -> GitRepository? {
+        rootURL(containing: fileURL).flatMap { git[$0]?.repo }
+    }
+
+    /// "folder › path/inside" for display, or nil when the file is outside the project.
+    func projectRelativePath(of url: URL) -> String? {
+        guard let root = rootURL(containing: url) else { return nil }
+        let rel = String(url.standardizedFileURL.path.dropFirst(root.path.count)).trimmingCharacters(in: ["/"])
+        return roots.count > 1 ? "\(root.lastPathComponent) › \(rel)" : rel
+    }
+
+    func removeFolder(_ url: URL) {
+        roots.removeAll { $0.url == url }
+        git[url] = nil
+        if focusedRootURL == url { focusedRootURL = nil }
+        saveFolders()
+    }
+
+    private static let foldersKey = "NucleusOpenFolders"
+
+    private func saveFolders() {
+        UserDefaults.standard.set(roots.map(\.url.path), forKey: Self.foldersKey)
+    }
+
+    private func restoreFolders() {
+        let paths = UserDefaults.standard.stringArray(forKey: Self.foldersKey) ?? []
+        for path in paths where FileManager.default.fileExists(atPath: path) {
+            addFolder(URL(fileURLWithPath: path, isDirectory: true), remember: false)
+        }
+    }
 
     func controller(for document: EditorDocument) -> EditorController {
         if let c = document.controller { return c }
@@ -82,6 +159,7 @@ final class Workspace: ObservableObject {
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
         panel.prompt = "Open"
+        panel.message = "Folders are added to the project; files open in a tab."
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
             var isDir: ObjCBool = false
@@ -90,24 +168,38 @@ final class Workspace: ObservableObject {
         }
     }
 
+    /// Adds a folder to the project (or focuses it if it's already there).
     func openFolder(_ url: URL) {
-        rootURL = url
-        NSDocumentController.shared.noteNewRecentDocumentURL(url)
-        refreshTree()
+        addFolder(url, remember: true)
+    }
+
+    private func addFolder(_ url: URL, remember: Bool) {
+        let url = url.standardizedFileURL
+        focusedRootURL = url
+        guard !roots.contains(where: { $0.url == url }) else { return }
+        roots.append(ProjectRoot(url: url))
+        if remember {
+            NSDocumentController.shared.noteNewRecentDocumentURL(url)
+            saveFolders()
+        }
+        loadTree(for: url)
         refreshGit()
     }
 
     func refreshTree() {
-        guard let root = rootURL else { tree = []; return }
+        for root in roots { loadTree(for: root.url) }
+    }
+
+    private func loadTree(for root: URL) {
         let ignored = Set(settings.ignoredNames)
         Task.detached(priority: .userInitiated) { [weak self] in
             let nodes = FileNode.load(root, ignored: ignored)
-            await self?.setTree(nodes, for: root)
+            await self?.setNodes(nodes, for: root)
         }
     }
 
-    private func setTree(_ nodes: [FileNode], for root: URL) {
-        if rootURL == root { tree = nodes }
+    private func setNodes(_ nodes: [FileNode], for root: URL) {
+        if let i = roots.firstIndex(where: { $0.url == root }) { roots[i].nodes = nodes }
     }
 
     func openFile(_ url: URL) {
@@ -264,22 +356,22 @@ final class Workspace: ObservableObject {
     // MARK: Git
 
     func refreshGit() {
-        guard let root = rootURL else {
-            repo = nil; gitFiles = []; branch = nil
-            return
-        }
+        let folders = roots.map(\.url)
         Task.detached(priority: .utility) { [weak self] in
-            let repo = GitRepository.find(containing: root)
-            let files = repo?.status() ?? []
-            let branch = repo?.currentBranch()
-            await self?.setGit(repo: repo, files: files, branch: branch)
+            var result: [URL: RootGit] = [:]
+            for folder in folders {
+                guard let repo = GitRepository.find(containing: folder) else { continue }
+                let upstream = repo.upstreamStatus()
+                result[folder] = RootGit(repo: repo, files: repo.status(), branch: repo.currentBranch(),
+                                         hasUpstream: upstream.hasUpstream, ahead: upstream.ahead)
+            }
+            await self?.setGit(result)
         }
     }
 
-    private func setGit(repo: GitRepository?, files: [GitFileStatus], branch: String?) {
-        self.repo = repo
-        self.gitFiles = files
-        self.branch = branch
+    private func setGit(_ result: [URL: RootGit]) {
+        // Drop results for folders removed while git was running.
+        git = result.filter { url, _ in roots.contains { $0.url == url } }
         activeController?.didBecomeActive()
     }
 
@@ -306,6 +398,21 @@ final class Workspace: ObservableObject {
     func stage(_ file: GitFileStatus) { runGit("Stage") { try $0.stage(file.path) } }
     func unstage(_ file: GitFileStatus) { runGit("Unstage") { try $0.unstage(file.path) } }
     func stageAll() { runGit("Stage all") { try $0.stageAll() } }
+
+    func push() {
+        runGit("Push", { try $0.push() }) { [weak self] in self?.notify("Pushed", .success) }
+    }
+
+    func commitAndPush() {
+        let message = commitMessage
+        runGit("Commit & push", { repo in
+            try repo.commit(message: message)
+            try repo.push()
+        }) { [weak self] in
+            self?.commitMessage = ""
+            self?.notify("Committed and pushed", .success)
+        }
+    }
 
     func commit() {
         let message = commitMessage

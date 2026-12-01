@@ -29,6 +29,10 @@ extension Workspace {
         add("fuzzy-finder:toggle-file-finder", "⌘P") { [self] in togglePalette(.files) }
         add("go-to-line:toggle", "⌃G") { [self] in togglePalette(.goToLine) }
         add("tree-view:toggle", "⌘\\") { [self] in showSidebar.toggle() }
+        add("project:add-folder", "⌘O") { [self] in showOpenPanel() }
+        add("project:remove-active-folder", nil) { [self] in
+            if let url = activeRootURL { removeFolder(url) }
+        }
         add("github:toggle-git-panel", "⌃9") { [self] in showGitPanel.toggle() }
 
         // Editing
@@ -63,6 +67,7 @@ extension Workspace {
 
         // Git
         add("git:stage-all", nil) { [self] in stageAll() }
+        add("git:push", nil) { [self] in push() }
         add("git:commit", nil) { [self] in showGitPanel = true }
         add("git:refresh", nil) { [self] in refreshGit(); refreshTree() }
     }

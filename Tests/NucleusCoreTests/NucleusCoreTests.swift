@@ -126,3 +126,36 @@ final class EditorSettingsTests: XCTestCase {
         XCTAssertEqual(Theme.oneDark.color(forScope: "unknown"), Theme.oneDark.ui.foreground)
     }
 }
+
+final class MarkdownListTests: XCTestCase {
+    func testBulletsContinue() {
+        XCTAssertEqual(MarkdownLists.item(in: "- milk")?.continuation, "- ")
+        XCTAssertEqual(MarkdownLists.item(in: "  * nested")?.continuation, "  * ")
+        XCTAssertEqual(MarkdownLists.item(in: "+ plus")?.continuation, "+ ")
+    }
+
+    func testNumberedListsCountUp() {
+        XCTAssertEqual(MarkdownLists.item(in: "1. first")?.continuation, "2. ")
+        XCTAssertEqual(MarkdownLists.item(in: "9) ninth")?.continuation, "10) ")
+    }
+
+    func testTaskItemsStartUnchecked() {
+        XCTAssertEqual(MarkdownLists.item(in: "- [x] done")?.continuation, "- [ ] ")
+        XCTAssertEqual(MarkdownLists.item(in: "- [ ] todo")?.isTask, true)
+    }
+
+    func testEmptyItemsAreDetected() {
+        XCTAssertEqual(MarkdownLists.item(in: "- ")?.isEmpty, true)
+        XCTAssertEqual(MarkdownLists.item(in: "3. ")?.isEmpty, true)
+        XCTAssertEqual(MarkdownLists.item(in: "- [ ] ")?.isEmpty, true)
+        XCTAssertEqual(MarkdownLists.item(in: "- text")?.isEmpty, false)
+    }
+
+    func testNonListsAreIgnored() {
+        XCTAssertNil(MarkdownLists.item(in: "plain text"))
+        XCTAssertNil(MarkdownLists.item(in: "---"))
+        XCTAssertNil(MarkdownLists.item(in: "2025."))
+        XCTAssertNil(MarkdownLists.item(in: "-not a list"))
+        XCTAssertNil(MarkdownLists.item(in: "-"))
+    }
+}
