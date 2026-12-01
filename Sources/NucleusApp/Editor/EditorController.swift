@@ -45,16 +45,16 @@ final class EditorController: NSObject, NSTextViewDelegate {
         let layoutManager = NSLayoutManager()
         textStorage.addLayoutManager(layoutManager)
         storage = textStorage
-        let container = NSTextContainer(size: NSSize(width: CGFloat.greatestFiniteMagnitude,
-                                                     height: CGFloat.greatestFiniteMagnitude))
-        layoutManager.addTextContainer(container)
+        let textContainer = NSTextContainer(size: NSSize(width: CGFloat.greatestFiniteMagnitude,
+                                                         height: CGFloat.greatestFiniteMagnitude))
+        layoutManager.addTextContainer(textContainer)
         let scroll = NSScrollView()
-        let text = CodeTextView(frame: .zero, textContainer: container)
+        let text = CodeTextView(frame: .zero, textContainer: textContainer)
         scrollView = scroll
         textView = text
         let gutter = LineNumberRuler(textView: text)
         ruler = gutter
-        container = EditorContainerView(gutter: gutter, scrollView: scroll)
+        self.container = EditorContainerView(gutter: gutter, scrollView: scroll)
 
         super.init()
 
@@ -168,20 +168,20 @@ final class EditorController: NSObject, NSTextViewDelegate {
     }
 
     private func applyWrap(_ wrap: Bool) {
-        guard let container = textView.textContainer else { return }
+        guard let textContainer = textView.textContainer else { return }
         let huge = CGFloat.greatestFiniteMagnitude
         if wrap {
             scrollView.hasHorizontalScroller = false
             textView.isHorizontallyResizable = false
             textView.autoresizingMask = [.width]
-            container.widthTracksTextView = true
-            container.containerSize = NSSize(width: scrollView.contentSize.width, height: huge)
+            textContainer.widthTracksTextView = true
+            textContainer.containerSize = NSSize(width: scrollView.contentSize.width, height: huge)
         } else {
             scrollView.hasHorizontalScroller = true
             textView.isHorizontallyResizable = true
             textView.autoresizingMask = []
-            container.widthTracksTextView = false
-            container.containerSize = NSSize(width: huge, height: huge)
+            textContainer.widthTracksTextView = false
+            textContainer.containerSize = NSSize(width: huge, height: huge)
         }
         fitToViewport()
     }
@@ -197,8 +197,8 @@ final class EditorController: NSObject, NSTextViewDelegate {
         textView.minSize = NSSize(width: wrap ? 0 : size.width, height: size.height)
         // sizeToFit sizes to the content but never below minSize (the visible area),
         // and shrinks a document that was too wide (without resetting the scroll).
-        if wrap, let container = textView.textContainer {
-            container.containerSize = NSSize(width: size.width, height: .greatestFiniteMagnitude)
+        if wrap, let textContainer = textView.textContainer {
+            textContainer.containerSize = NSSize(width: size.width, height: .greatestFiniteMagnitude)
         }
         textView.sizeToFit()
         ruler.needsDisplay = true
