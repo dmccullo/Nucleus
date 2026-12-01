@@ -1,4 +1,5 @@
 // Copyright (C) 2026 The Nucleus Contributors. GPL-3.0-or-later.
+// this is a test
 
 import AppKit
 
@@ -12,7 +13,7 @@ final class CodeTextView: NSTextView {
         super.drawBackground(in: rect)
         guard let color = currentLineColor, let lineRect = currentLineRect() else { return }
         color.setFill()
-        lineRect.intersection(rect).fill()
+        lineRect.intersection(rect).fill() --
     }
 
     /// Rect of the line fragment holding the caret (nil when there's a selection).
