@@ -167,9 +167,16 @@ struct WelcomeView: View {
     var body: some View {
         let theme = ws.theme
         VStack(spacing: 18) {
-            Image(systemName: "atom")
-                .font(.system(size: 64, weight: .light))
-                .foregroundStyle(Color(hex: theme.ui.accent))
+            // The real app icon when running as Nucleus.app; a symbol under `swift run`.
+            if Bundle.main.bundleIdentifier != nil {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 112, height: 112)
+            } else {
+                Image(systemName: "curlybraces")
+                    .font(.system(size: 64, weight: .light))
+                    .foregroundStyle(Color(hex: theme.ui.accent))
+            }
             Text("Nucleus")
                 .font(.system(size: 34, weight: .semibold, design: .rounded))
             Text("A hackable, native text editor for macOS.")

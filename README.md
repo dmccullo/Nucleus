@@ -1,3 +1,5 @@
+<p align="center"><img src="Resources/AppIcon/icon_1024.png" width="160" alt="Nucleus app icon"></p>
+
 # Nucleus
 
 **A hackable, native text editor for macOS: the spirit of Atom, rebuilt in Swift.**
