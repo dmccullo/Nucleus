@@ -35,7 +35,7 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 ## NucleusApp
 
 - **Workspace** is the single source of truth for the window: project folders, file trees, open documents, settings, themes, git state and notifications. It's `@MainActor`. Slow work (walking the file tree, running git) happens in `Task.detached`, and the results are published back on the main actor.
-- **EditorController** owns one document's text stack: an explicit TextKit 1 stack (`NSTextStorage` → `NSLayoutManager` → `NSTextContainer` → `CodeTextView`) inside an `NSScrollView` with a `LineNumberRuler`. Controllers are cached on their documents, so switching tabs keeps undo history, the selection and the scroll position.
+- **EditorController** owns one document's text stack: an explicit TextKit 1 stack (`NSTextStorage` → `NSLayoutManager` → `NSTextContainer` → `CodeTextView`) inside an `NSScrollView`, with the `LineNumberRuler` gutter laid out beside it by `EditorContainerView` (not an `NSRulerView`, whose floating placement hid the start of each line). Controllers are cached on their documents, so switching tabs keeps undo history, the selection and the scroll position.
 - **Highlighting** runs off the main thread on every edit. A version counter drops stale results. Colours go in as *temporary attributes* on the layout manager, which means no re-layout, no undo entries, and nothing saved to disk. Highlighting is skipped while an input method is composing text.
 - **Project folders**: `Workspace.roots` holds every open folder (remembered between launches). The *active folder* is the one containing the active tab's file, falling back to the folder last clicked in the tree. The tree highlights it, the git panel acts on it, and each folder keeps its own git state so gutters and badges work everywhere.
 - **EditorStatus** is a separate small `ObservableObject` for the caret position, so moving the cursor only re-renders the status bar.
@@ -63,5 +63,5 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - [x] Push from the git panel (commits made in Nucleus stayed local)
 - [x] Find & replace found nothing (macOS's find bar didn't work with this editor) — replaced with Nucleus's own find bar
 - [x] Files open with the start of each line hidden behind the line numbers
-- [ ] Line numbers sit ~44px in from the left edge (empty strip left of the gutter) — cosmetic
+- [ ] Line numbers sit ~44px in from the left edge / sideways scroll back on short files — gutter rebuilt as a side-by-side view, waiting for your rebuild to confirm
 - [ ] I will keep thinking as I use this.

@@ -5,7 +5,11 @@ import NucleusCore
 
 /// Gutter with line numbers and git change markers (green added, amber modified,
 /// red deleted) — the same visual language Atom used.
-final class LineNumberRuler: NSRulerView {
+///
+/// A plain view placed *beside* the scroll view by `EditorContainerView`, not an
+/// `NSRulerView`: on current macOS rulers float over the text and their position
+/// depends on the scroll view's insets, which kept hiding the start of each line.
+final class LineNumberRuler: NSView {
     var lineStarts: [Int] = [0]
     var lineChanges: [LineChange] = []
     var showGitMarkers = true
@@ -18,20 +22,23 @@ final class LineNumberRuler: NSRulerView {
     var modifiedColor: NSColor = .systemOrange
     var deletedColor: NSColor = .systemRed
 
-    init(scrollView: NSScrollView, textView: NSTextView) {
-        super.init(scrollView: scrollView, orientation: .verticalRuler)
-        clientView = textView
-        ruleThickness = 44
-        // Since macOS 14 views don't clip to their bounds by default; without this the
-        // gutter's background fill paints over the text view (and neighbouring panels).
+    weak var textView: NSTextView?
+    /// Called when the gutter needs a different width (more digits).
+    var onThicknessChange: (() -> Void)?
+    private(set) var ruleThickness: CGFloat = 44 {
+        didSet { if oldValue != ruleThickness { onThicknessChange?() } }
+    }
+
+    init(textView: NSTextView) {
+        self.textView = textView
+        super.init(frame: .zero)
+        // Since macOS 14 views don't clip to their bounds by default.
         clipsToBounds = true
     }
 
-    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var isFlipped: Bool { true }
-
-    override var requiredThickness: CGFloat { ruleThickness }
 
     func updateThickness() {
         let digits = max(3, String(lineStarts.count).count)
@@ -40,11 +47,11 @@ final class LineNumberRuler: NSRulerView {
         if abs(ruleThickness - width) > 0.5 { ruleThickness = width }
     }
 
-    override func drawHashMarksAndLabels(in rect: NSRect) {
+    override func draw(_ rect: NSRect) {
         fillColor.setFill()
         bounds.intersection(rect).fill()
 
-        guard let tv = clientView as? NSTextView,
+        guard let tv = textView,
               let lm = tv.layoutManager, let tc = tv.textContainer else { return }
 
         let length = (tv.string as NSString).length

@@ -10,6 +10,8 @@ final class EditorController: NSObject, NSTextViewDelegate {
     let scrollView: NSScrollView
     let textView: CodeTextView
     let ruler: LineNumberRuler
+    /// Gutter + scroll view, side by side. This is what the SwiftUI view shows.
+    let container: EditorContainerView
     /// In a hand-built TextKit 1 stack nothing else retains the storage, so we must.
     private let storage: NSTextStorage
 
@@ -50,7 +52,9 @@ final class EditorController: NSObject, NSTextViewDelegate {
         let text = CodeTextView(frame: .zero, textContainer: container)
         scrollView = scroll
         textView = text
-        ruler = LineNumberRuler(scrollView: scroll, textView: text)
+        let gutter = LineNumberRuler(textView: text)
+        ruler = gutter
+        container = EditorContainerView(gutter: gutter, scrollView: scroll)
 
         super.init()
 
@@ -83,9 +87,7 @@ final class EditorController: NSObject, NSTextViewDelegate {
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = true
-        scrollView.verticalRulerView = ruler
-        scrollView.hasVerticalRuler = true
-        scrollView.rulersVisible = true
+        ruler.onThicknessChange = { [weak self] in self?.container.needsLayout = true }
 
         scrollView.contentView.postsBoundsChangedNotifications = true
         scrollView.contentView.postsFrameChangedNotifications = true
@@ -150,10 +152,8 @@ final class EditorController: NSObject, NSTextViewDelegate {
         matchColor = NSColor(hex: theme.ui.accent).withAlphaComponent(0.22)
         currentMatchColor = NSColor(hex: theme.ui.accent).withAlphaComponent(0.55)
         highlightMatches()
-        let rulersChanged = scrollView.rulersVisible != settings.showLineNumbers
-        scrollView.rulersVisible = settings.showLineNumbers
+        container.showsGutter = settings.showLineNumbers
         ruler.updateThickness()
-        updateGutterInset(scrollToLeft: rulersChanged)
 
         scopeColors = [:]
         for scope in ["keyword", "string", "comment", "number", "type", "function",
@@ -190,9 +190,8 @@ final class EditorController: NSObject, NSTextViewDelegate {
     /// it out). Keep it at least as large as the visible area so text is visible, clicks
     /// anywhere land in it, and the first line sits at the top.
     private func fitToViewport() {
-        // The visible text area is the clip view minus the gutter inset.
-        let clipSize = scrollView.contentView.bounds.size
-        let size = NSSize(width: clipSize.width - scrollView.contentInsets.left, height: clipSize.height)
+        // The clip view's size is the visible text area (the gutter sits outside it).
+        let size = scrollView.contentView.bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let wrap = appliedSettings?.wrapLines ?? false
         textView.minSize = NSSize(width: wrap ? 0 : size.width, height: size.height)
@@ -203,25 +202,6 @@ final class EditorController: NSObject, NSTextViewDelegate {
         }
         textView.sizeToFit()
         ruler.needsDisplay = true
-    }
-
-    /// Width of the line-number gutter while it's shown.
-    private var gutterWidth: CGFloat { scrollView.rulersVisible ? ruler.ruleThickness : 0 }
-
-    /// On current macOS the gutter floats over the clip view rather than beside it, so
-    /// the scroll view must inset its content by the gutter's width — otherwise the
-    /// start of every line sits underneath the line numbers.
-    private func updateGutterInset(scrollToLeft: Bool = false) {
-        let left = gutterWidth
-        guard scrollView.contentInsets.left != left || scrollToLeft else { return }
-        let wasAtLeftEdge = scrollView.contentView.bounds.origin.x <= -scrollView.contentInsets.left + 0.5
-        scrollView.contentInsets = NSEdgeInsets(top: 0, left: left, bottom: 0, right: 0)
-        if wasAtLeftEdge || scrollToLeft {
-            let clip = scrollView.contentView
-            clip.scroll(to: NSPoint(x: -left, y: clip.bounds.origin.y))
-            scrollView.reflectScrolledClipView(clip)
-        }
-        fitToViewport()
     }
 
     func setGrammar(_ grammar: Grammar?) {
@@ -269,7 +249,7 @@ final class EditorController: NSObject, NSTextViewDelegate {
             try? await Task.sleep(nanoseconds: 50_000_000)
             guard let self else { return }
             let clip = self.scrollView.contentView
-            let origin = self.savedScrollOrigin ?? NSPoint(x: -self.gutterWidth, y: 0)
+            let origin = self.savedScrollOrigin ?? .zero
             let target = clip.constrainBoundsRect(NSRect(origin: origin, size: clip.bounds.size))
             if target.origin != clip.bounds.origin {
                 clip.scroll(to: target.origin)
@@ -303,7 +283,6 @@ final class EditorController: NSObject, NSTextViewDelegate {
         lineStarts = TextEditing.lineStarts(of: textView.string)
         ruler.lineStarts = lineStarts
         ruler.updateThickness()
-        updateGutterInset()
     }
 
     // MARK: Syntax highlighting

@@ -108,12 +108,12 @@ struct EditorView: NSViewRepresentable {
     let theme: Theme
     let settings: EditorSettings
 
-    func makeNSView(context: Context) -> NSScrollView {
+    func makeNSView(context: Context) -> NSView {
         controller.apply(theme: theme, settings: settings)
-        return controller.scrollView
+        return controller.container
     }
 
-    func updateNSView(_ nsView: NSScrollView, context: Context) {
+    func updateNSView(_ nsView: NSView, context: Context) {
         controller.apply(theme: theme, settings: settings)
     }
 }
