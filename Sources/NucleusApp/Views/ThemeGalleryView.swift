@@ -9,6 +9,7 @@ import NucleusCore
 struct ThemeGalleryView: View {
     @EnvironmentObject private var ws: Workspace
     @State private var editing: ThemeDraft?
+    @State private var pendingDelete: Theme?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +33,8 @@ struct ThemeGalleryView: View {
                             editing = theme.isBuiltIn
                                 ? ThemeDraft(copyOf: theme, in: ws.themes)
                                 : ThemeDraft(editing: theme)
+                        } onDelete: {
+                            pendingDelete = theme
                         }
                     }
                 }
@@ -41,6 +44,16 @@ struct ThemeGalleryView: View {
         .sheet(item: $editing) { draft in
             ThemeEditorView(draft: draft)
                 .environmentObject(ws)
+        }
+        .confirmationDialog(
+            "Delete “\(pendingDelete?.name ?? "")”?",
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            presenting: pendingDelete
+        ) { theme in
+            Button("Move to Trash", role: .destructive) { ws.deleteTheme(theme) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("The theme file goes to the Trash, so you can restore it from there.")
         }
     }
 }
@@ -77,6 +90,7 @@ private struct ThemeCard: View {
     let isActive: Bool
     let onSelect: () -> Void
     let onEdit: () -> Void
+    let onDelete: () -> Void
     @State private var hovering = false
 
     var body: some View {
@@ -94,6 +108,11 @@ private struct ThemeCard: View {
                     .foregroundStyle(.secondary)
                 Button(theme.isBuiltIn ? "Duplicate" : "Edit", action: onEdit)
                     .controlSize(.small)
+                if !theme.isBuiltIn {
+                    Button(action: onDelete) { Image(systemName: "trash") }
+                        .controlSize(.small)
+                        .help("Delete \(theme.name)")
+                }
             }
         }
         .padding(8)
@@ -104,5 +123,13 @@ private struct ThemeCard: View {
         .onTapGesture(perform: onSelect)
         .onHover { hovering = $0 }
         .help("Use \(theme.name)")
+        .contextMenu {
+            Button("Use \(theme.name)", action: onSelect)
+            Button(theme.isBuiltIn ? "Duplicate…" : "Edit…", action: onEdit)
+            if !theme.isBuiltIn {
+                Divider()
+                Button("Delete…", role: .destructive, action: onDelete)
+            }
+        }
     }
 }

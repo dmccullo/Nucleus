@@ -10,6 +10,7 @@ struct ThemeEditorView: View {
     @EnvironmentObject private var ws: Workspace
     @Environment(\.dismiss) private var dismiss
     @State private var theme: Theme
+    @State private var confirmingDelete = false
     private let originalName: String?
 
     init(draft: ThemeDraft) {
@@ -77,6 +78,9 @@ struct ThemeEditorView: View {
                 HStack {
                     Button("Cancel") { dismiss() }
                         .keyboardShortcut(.cancelAction)
+                    if originalName != nil {
+                        Button("Delete…", role: .destructive) { confirmingDelete = true }
+                    }
                     Spacer()
                     Button("Submit to Nucleus…") {
                         if ws.saveTheme(theme, replacing: originalName) {
@@ -95,6 +99,17 @@ struct ThemeEditorView: View {
             .padding(20)
         }
         .frame(width: 860, height: 620)
+        .confirmationDialog("Delete “\(originalName ?? theme.name)”?", isPresented: $confirmingDelete) {
+            Button("Move to Trash", role: .destructive) {
+                if let saved = ws.themes.first(where: { $0.name == originalName }) {
+                    ws.deleteTheme(saved)
+                }
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The theme file goes to the Trash, so you can restore it from there.")
+        }
     }
 
     /// Why the theme can't be saved yet, if anything.

@@ -482,6 +482,37 @@ final class Workspace: ObservableObject {
         return true
     }
 
+    /// Moves a custom theme's file to the Trash. If it was in use, switches to the
+    /// built-in theme of the same kind (dark or light).
+    func deleteTheme(_ theme: Theme) {
+        guard !theme.isBuiltIn else { return }
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: NucleusPaths.themes, includingPropertiesForKeys: nil)) ?? []
+        var removed = false
+        for file in files where file.pathExtension == "json" {
+            guard let data = try? Data(contentsOf: file),
+                  let saved = try? JSONDecoder().decode(Theme.self, from: data),
+                  saved.name == theme.name else { continue }
+            do {
+                try FileManager.default.trashItem(at: file, resultingItemURL: nil)
+                removed = true
+            } catch {
+                notify("Couldn't delete “\(theme.name)”: \(error.localizedDescription)", .error)
+                return
+            }
+        }
+        guard removed else {
+            notify("“\(theme.name)” comes from a package, so remove it by removing the package.", .info)
+            return
+        }
+        let wasActive = settings.theme == theme.name
+        reloadThemes()
+        if wasActive {
+            updateSettings { $0.theme = theme.isDark ? Theme.oneDark.name : Theme.oneLight.name }
+        }
+        notify("Moved “\(theme.name)” to the Trash", .success)
+    }
+
     /// Opens a pre-filled GitHub issue containing the theme's JSON.
     func submitTheme(_ theme: Theme) {
         let encoder = JSONEncoder()
