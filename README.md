@@ -20,7 +20,13 @@ Atom showed that an editor could be friendly, good-looking and endlessly hackabl
 | **Settings** | `~/.nucleus/config.json`, which reloads as soon as you save it from inside Nucleus, plus a Settings window (⌘,) |
 | **Packages** | JavaScript packages in `~/.nucleus/packages/` with an Atom-style `module.exports = { activate() {} }` API. Packages can also add grammars or themes without writing any code |
 
-## Getting started
+## Download
+
+**[Download the latest Nucleus](https://github.com/dmccullo/Nucleus/releases/latest)**: open the `.dmg` and drag Nucleus to Applications. Needs a Mac with Apple silicon and macOS 14 or later.
+
+If macOS says it can't check the app for malicious software, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once. (Builds signed and notarized by Apple open without this; see [docs/RELEASING.md](docs/RELEASING.md).)
+
+## Build from source
 
 Requirements: a Mac with Apple silicon, macOS 14 Sonoma or later, Xcode 15.3 or later (Swift 5.9+).
 

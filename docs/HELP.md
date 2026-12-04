@@ -2,6 +2,14 @@
 
 Nucleus is a native, hackable text editor for macOS. This guide covers everyday use: opening projects, keyboard shortcuts, themes, settings, and using Git and GitHub. Open it any time from **Help → Nucleus Help** (⇧⌘/).
 
+## Install
+
+1. Download the latest **Nucleus-x.y.z.dmg** from the [Releases page](https://github.com/dmccullo/Nucleus/releases/latest).
+2. Open it and drag **Nucleus** onto **Applications**.
+3. Open Nucleus from Applications. If macOS says it can't check the app for malicious software, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. This is only needed the first time.
+
+Nucleus needs a Mac with Apple silicon and macOS 14 Sonoma or later. To update, download the new release and replace the app in Applications; your settings, themes and packages in `~/.nucleus` stay put.
+
 ## Getting started
 
 1. **Open a project.** Press **⌘O** and choose a folder. It appears in the tree on the left. Press ⌘O again to add more folders; each one gets its own group.

@@ -67,8 +67,18 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Ad-hoc signature so Gatekeeper lets you run your own build locally.
-codesign --force --deep --sign - "$APP"
+# Signing. By default an ad-hoc signature, which is enough to run your own build.
+# Release builds set SIGN_IDENTITY to a "Developer ID Application: …" certificate
+# so the app can be notarized (see docs/RELEASING.md).
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+if [ "$SIGN_IDENTITY" = "-" ]; then
+  codesign --force --deep --sign - "$APP"
+else
+  codesign --force --options runtime --timestamp \
+    --entitlements "$ROOT/scripts/Nucleus.entitlements" \
+    --sign "$SIGN_IDENTITY" "$APP"
+fi
+codesign --verify --strict "$APP"
 # Nudge Finder and the Dock to pick up a changed icon.
 touch "$APP"
 
