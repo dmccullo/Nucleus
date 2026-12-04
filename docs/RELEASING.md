@@ -30,24 +30,37 @@ macOS checks apps downloaded from the internet.
 | --- | --- | --- |
 | Signature | Ad-hoc | Developer ID |
 | First launch | macOS blocks it; the user clicks **Open Anyway** once in System Settings → Privacy & Security | Opens normally |
-| What you set up | Nothing | The five secrets below |
+| What you set up | Nothing | The four secrets below |
 
 The release workflow uses whichever applies: as soon as the secrets exist, new releases are signed and notarized automatically.
 
 ### Setting up signing and notarization
 
-1. Join the [Apple Developer Program](https://developer.apple.com/programs/).
-2. In Xcode → Settings → Accounts → Manage Certificates, create a **Developer ID Application** certificate. In Keychain Access, export it (with its private key) as a `.p12` file with a password.
-3. Create an [app-specific password](https://account.apple.com) for your Apple ID (Sign-In and Security → App-Specific Passwords).
-4. In the GitHub repository: Settings → Secrets and variables → Actions → **New repository secret**, add:
+The Team ID (`TJTJGTN329`) is already in the workflow, and it finds the Developer ID certificate by itself, so four secrets are all it needs.
+
+1. **Create a Developer ID Application certificate** (only the team's Account Holder can): Xcode → Settings → Accounts → select the team → **Manage Certificates…** → **+** → **Developer ID Application**.
+2. **Export it:** Keychain Access → login → My Certificates → right-click **Developer ID Application: … (TJTJGTN329)** → **Export…** → save as `DeveloperID.p12` with a password.
+3. **Create an app-specific password** for your Apple ID at [account.apple.com](https://account.apple.com) → Sign-In and Security → App-Specific Passwords. Name it "Nucleus notarization".
+4. **Add the secrets** to the repository. With the GitHub CLI (it asks for each value, so nothing lands in your shell history):
+
+   ```bash
+   cd ~/dev/nucleus
+   base64 -i ~/Desktop/DeveloperID.p12 | gh secret set MACOS_CERTIFICATE_P12
+   gh secret set MACOS_CERTIFICATE_PASSWORD   # the .p12 export password
+   gh secret set NOTARY_APPLE_ID              # your Apple ID email
+   gh secret set NOTARY_PASSWORD              # the app-specific password
+   ```
+
+   Or on github.com: repository → Settings → Secrets and variables → Actions → **New repository secret**, once for each:
 
    | Secret | Value |
    | --- | --- |
-   | `MACOS_CERTIFICATE_P12` | The `.p12` file, base64-encoded: `base64 -i cert.p12 \| pbcopy` |
+   | `MACOS_CERTIFICATE_P12` | The `.p12` file, base64-encoded (`base64 -i DeveloperID.p12 \| pbcopy`, then paste) |
    | `MACOS_CERTIFICATE_PASSWORD` | The `.p12` export password |
-   | `MACOS_SIGN_IDENTITY` | The certificate name, e.g. `Developer ID Application: Your Name (TEAMID1234)` |
    | `NOTARY_APPLE_ID` | Your Apple ID email |
-   | `NOTARY_TEAM_ID` | Your 10-character Team ID (developer.apple.com → Membership) |
    | `NOTARY_PASSWORD` | The app-specific password |
 
-5. Push a new tag. The release notes will say the build is signed and notarized.
+5. **Delete the exported `.p12`** from your Desktop once it's stored as a secret.
+6. Push a new tag. The release notes will say the build is signed and notarized.
+
+Optional overrides: `MACOS_SIGN_IDENTITY` (the full certificate name, if the keychain ever holds more than one) and `NOTARY_TEAM_ID`.

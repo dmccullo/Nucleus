@@ -15,6 +15,8 @@ jobs:
     runs-on: macos-15
     env:
       HAS_SIGNING: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
+      # Apple Developer Team ID (not a secret). A secret of the same name overrides it.
+      APPLE_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID || 'TJTJGTN329' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +31,9 @@ jobs:
         env:
           MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          # Optional: the full certificate name. By default codesign picks the one
+          # Developer ID Application certificate in this throwaway keychain.
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY || 'Developer ID Application' }}
         run: |
           KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
           KEYCHAIN_PASSWORD="$(uuidgen)"
@@ -49,7 +53,7 @@ jobs:
       - name: Package DMG and ZIP
         env:
           NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
-          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_TEAM_ID: ${{ env.APPLE_TEAM_ID }}
           NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
         run: scripts/package.sh "$VERSION"
 
