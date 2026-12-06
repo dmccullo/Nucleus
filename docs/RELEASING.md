@@ -1,66 +1,55 @@
 # Releasing Nucleus
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`) and published on the repository's **Releases** page as a DMG and a ZIP. People install Nucleus from there without compiling anything.
+Releases are built, signed and notarized on your Mac, then published on GitHub's **Releases** page as a DMG and a ZIP. Installed copies of Nucleus update themselves through [Sparkle](https://sparkle-project.org): they check `appcast.xml` in this repository once a day, and offer the new version when one is listed.
 
-## Cut a release
+## One-time setup
 
-1. Make sure `main` builds and passes CI.
-2. Tag the commit with a version number and push the tag:
+You need the Apple Developer account for team **TJTJGTN329**, Xcode, and the GitHub CLI (`brew install gh`, then `gh auth login`).
+
+1. **Developer ID certificate.** In Xcode → Settings → Accounts, select the team → **Manage Certificates…** → **+** → **Developer ID Application**. Only the team's Account Holder can create one. It goes into your login keychain, where the release script finds it.
+
+2. **Notarization credentials.** Create an app-specific password for your Apple ID at [account.apple.com](https://account.apple.com) → Sign-In and Security → App-Specific Passwords. Then save it in your keychain under the name `nucleus-notary`:
 
    ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
+   xcrun notarytool store-credentials nucleus-notary --apple-id YOUR_APPLE_ID_EMAIL --team-id TJTJGTN329
    ```
 
-3. Wait about 10 minutes. The **Release** workflow tests the code, builds `Nucleus.app` for Apple silicon, packages `Nucleus-0.1.0.dmg` and `Nucleus-0.1.0.zip`, and publishes them as the **Nucleus 0.1.0** release with install instructions and a list of changes.
+   It asks for the app-specific password. Nothing is stored in the repository.
 
-Version numbers follow `major.minor.patch`. The number after the `v` becomes the app's version (shown in Finder's Get Info).
-
-To try the packaging on your own Mac without publishing anything:
-
-```bash
-scripts/bundle.sh 0.1.0 && scripts/package.sh 0.1.0   # → dist/Nucleus-0.1.0.dmg and .zip
-```
-
-## Signed and notarized vs. not
-
-macOS checks apps downloaded from the internet.
-
-| | Without an Apple Developer account | With one ($99/year) |
-| --- | --- | --- |
-| Signature | Ad-hoc | Developer ID |
-| First launch | macOS blocks it; the user clicks **Open Anyway** once in System Settings → Privacy & Security | Opens normally |
-| What you set up | Nothing | The four secrets below |
-
-The release workflow uses whichever applies: as soon as the secrets exist, new releases are signed and notarized automatically.
-
-### Setting up signing and notarization
-
-The Team ID (`TJTJGTN329`) is already in the workflow, and it finds the Developer ID certificate by itself, so four secrets are all it needs.
-
-1. **Create a Developer ID Application certificate** (only the team's Account Holder can): Xcode → Settings → Accounts → select the team → **Manage Certificates…** → **+** → **Developer ID Application**.
-2. **Export it:** Keychain Access → login → My Certificates → right-click **Developer ID Application: … (TJTJGTN329)** → **Export…** → save as `DeveloperID.p12` with a password.
-3. **Create an app-specific password** for your Apple ID at [account.apple.com](https://account.apple.com) → Sign-In and Security → App-Specific Passwords. Name it "Nucleus notarization".
-4. **Add the secrets** to the repository. With the GitHub CLI (it asks for each value, so nothing lands in your shell history):
+3. **Sparkle update key.** Sparkle signs every update, so installed copies only accept updates from you:
 
    ```bash
    cd ~/dev/nucleus
-   base64 -i ~/Desktop/DeveloperID.p12 | gh secret set MACOS_CERTIFICATE_P12
-   gh secret set MACOS_CERTIFICATE_PASSWORD   # the .p12 export password
-   gh secret set NOTARY_APPLE_ID              # your Apple ID email
-   gh secret set NOTARY_PASSWORD              # the app-specific password
+   scripts/bundle.sh          # once, so Sparkle's tools are downloaded
+   scripts/setup-sparkle-keys.sh
+   git add scripts/sparkle-public-key.txt && git commit -m "Add Sparkle public key" && git push
    ```
 
-   Or on github.com: repository → Settings → Secrets and variables → Actions → **New repository secret**, once for each:
+   The **private** key stays in your login keychain. Back it up and keep it safe: without it you can't ship updates to people who already have Nucleus. To export a copy:
 
-   | Secret | Value |
-   | --- | --- |
-   | `MACOS_CERTIFICATE_P12` | The `.p12` file, base64-encoded (`base64 -i DeveloperID.p12 \| pbcopy`, then paste) |
-   | `MACOS_CERTIFICATE_PASSWORD` | The `.p12` export password |
-   | `NOTARY_APPLE_ID` | Your Apple ID email |
-   | `NOTARY_PASSWORD` | The app-specific password |
+   ```bash
+   .build/artifacts/sparkle/Sparkle/bin/generate_keys -x ~/Desktop/nucleus-sparkle-private-key
+   ```
 
-5. **Delete the exported `.p12`** from your Desktop once it's stored as a secret.
-6. Push a new tag. The release notes will say the build is signed and notarized.
+   Store that file in your password manager, then delete it from the Desktop.
 
-Optional overrides: `MACOS_SIGN_IDENTITY` (the full certificate name, if the keychain ever holds more than one) and `NOTARY_TEAM_ID`.
+## Each release
+
+```bash
+cd ~/dev/nucleus
+scripts/release.sh 0.1.0
+```
+
+It takes a few minutes. The script:
+
+1. checks you're on a clean `main`, signed in to GitHub, with the certificate, notarization credentials and Sparkle key in place;
+2. builds `Nucleus.app` for Apple silicon and signs it (and the Sparkle framework inside it) with your Developer ID;
+3. packages `Nucleus-0.1.0.dmg` and `.zip`, sends the DMG to Apple for notarization, and staples the ticket;
+4. signs the DMG for Sparkle and adds a new entry to `appcast.xml`;
+5. publishes the **Nucleus 0.1.0** release on GitHub with both files, then commits and pushes `appcast.xml`. Within a day, everyone running Nucleus is offered the update; **Nucleus → Check for Updates…** gets it straight away.
+
+Version numbers follow `major.minor.patch` and must go up with each release; Sparkle compares them to decide what's newer.
+
+## Builds for yourself
+
+`scripts/bundle.sh` without `SIGN_IDENTITY` makes an ad-hoc-signed `dist/Nucleus.app` for your own Mac, the same as before. Once `scripts/sparkle-public-key.txt` exists, those builds also check for updates.
