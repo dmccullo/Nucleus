@@ -8,6 +8,7 @@ import NucleusCore
 struct NucleusMain: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var workspace = Workspace()
+    @StateObject private var updates = UpdateController()
 
     var body: some Scene {
         Window("Nucleus", id: "main") {
@@ -19,7 +20,7 @@ struct NucleusMain: App {
                     workspace.start()
                 }
         }
-        .commands { NucleusCommands(workspace: workspace) }
+        .commands { NucleusCommands(workspace: workspace, updates: updates) }
 
         Settings {
             SettingsView()
@@ -71,10 +72,16 @@ extension Workspace {
 @MainActor
 struct NucleusCommands: Commands {
     let workspace: Workspace
+    let updates: UpdateController
 
     private func run(_ id: String) { workspace.commands.run(id) }
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") { updates.checkForUpdates() }
+                .disabled(!updates.isAvailable)
+        }
+
         CommandGroup(replacing: .newItem) {
             Button("New File") { run("application:new-file") }
                 .keyboardShortcut("n")

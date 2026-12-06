@@ -40,6 +40,7 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - **Project folders**: `Workspace.roots` holds every open folder (remembered between launches). The *active folder* is the one containing the active tab's file, falling back to the folder last clicked in the tree. The tree highlights it, the git panel acts on it, and each folder keeps its own git state so gutters and badges work everywhere.
 - **Themes**: built-in themes live in `Theme.builtIn`; custom ones are JSON in `~/.nucleus/themes/`. Settings › Themes (`ThemeGalleryView`) draws each theme as a live miniature window (`ThemePreview`), and `ThemeEditorView` edits one with a live preview. *Submit to Nucleus* opens a pre-filled GitHub issue with the theme's JSON.
 - **Terminal**: `TerminalSession` runs the user's login shell in a SwiftTerm `LocalProcessTerminalView`, started in the active file's folder; `TerminalPanel` shows it at the bottom or left (`terminalPosition` setting). `RunCommand` (NucleusCore, tested) picks the command for Run File (⌘R): `python3`, `cargo run` inside a Cargo project, `rustc` for a lone `.rs`, and so on.
+- **Releases and updates**: `scripts/release.sh` builds on the maintainer's Mac, signs with Developer ID (team TJTJGTN329), notarizes, and publishes a DMG/ZIP to GitHub Releases. `UpdateController` runs Sparkle, which reads `appcast.xml` from this repository; each entry is EdDSA-signed with a key kept in the maintainer's keychain.
 - **EditorStatus** is a separate small `ObservableObject` for the caret position, so moving the cursor only re-renders the status bar.
 
 ## Packages
@@ -75,4 +76,4 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - [x] A terminal that opens at the bottom or the left (your choice), running commands from the folder of the file being edited — SwiftTerm panel, ⌃`
 - [x] A quick way to test a Python or Rust file — Run File (⌘R) saves and runs the file in the terminal
 - [ ] I will keep thinking as I use this.
-- [ ] WE need to add a build for MacOS so people not comfortable with Downloadin and compiling can use! — release workflow builds a DMG and ZIP on GitHub Releases when a version tag is pushed (docs/RELEASING.md); waiting for the first release
+- [ ] WE need to add a build for MacOS so people not comfortable with Downloadin and compiling can use! — built locally and published to GitHub Releases by `scripts/release.sh` (Developer ID signed, notarized), with Sparkle auto-updates; waiting for one-time setup and the first release (docs/RELEASING.md)

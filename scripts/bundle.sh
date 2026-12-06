@@ -13,8 +13,29 @@ swift build -c release --arch arm64
 BIN="$(swift build -c release --arch arm64 --show-bin-path)/Nucleus"
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN" "$APP/Contents/MacOS/Nucleus"
+
+# Sparkle (automatic updates) ships as a framework inside the app.
+SPARKLE_FW="$(dirname "$BIN")/Sparkle.framework"
+if [ ! -d "$SPARKLE_FW" ]; then
+  SPARKLE_FW="$(find "$ROOT/.build/artifacts" -type d -name Sparkle.framework -path '*macos*' | head -1)"
+fi
+if [ -n "$SPARKLE_FW" ] && [ -d "$SPARKLE_FW" ]; then
+  ditto "$SPARKLE_FW" "$APP/Contents/Frameworks/Sparkle.framework"
+  install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/Nucleus" 2>/dev/null || true
+else
+  echo "warning: Sparkle.framework not found; the app will not launch without it" >&2
+fi
+
+# Update feed + the public half of the update-signing key (scripts/setup-sparkle-keys.sh).
+SPARKLE_KEY="$(tr -d '[:space:]' < "$ROOT/scripts/sparkle-public-key.txt" 2>/dev/null || true)"
+SPARKLE_PLIST=""
+if [ -n "$SPARKLE_KEY" ]; then
+  SPARKLE_PLIST="  <key>SUFeedURL</key><string>https://raw.githubusercontent.com/dmccullo/Nucleus/main/appcast.xml</string>
+  <key>SUPublicEDKey</key><string>${SPARKLE_KEY}</string>
+  <key>SUEnableAutomaticChecks</key><true/>"
+fi
 
 # The user guide, opened by Help → Nucleus Help.
 cp "$ROOT/docs/HELP.md" "$APP/Contents/Resources/HELP.md"
@@ -48,6 +69,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticTermination</key><false/>
+${SPARKLE_PLIST}
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
@@ -74,6 +96,17 @@ SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 if [ "$SIGN_IDENTITY" = "-" ]; then
   codesign --force --deep --sign - "$APP"
 else
+  # Inside-out, as Sparkle documents for Developer ID: its helpers, then the
+  # framework, then the app.
+  FW="$APP/Contents/Frameworks/Sparkle.framework"
+  if [ -d "$FW" ]; then
+    sign() { codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$@"; }
+    [ -d "$FW/Versions/B/XPCServices/Installer.xpc" ] && sign "$FW/Versions/B/XPCServices/Installer.xpc"
+    [ -d "$FW/Versions/B/XPCServices/Downloader.xpc" ] && sign --preserve-metadata=entitlements "$FW/Versions/B/XPCServices/Downloader.xpc"
+    [ -e "$FW/Versions/B/Autoupdate" ] && sign "$FW/Versions/B/Autoupdate"
+    [ -d "$FW/Versions/B/Updater.app" ] && sign "$FW/Versions/B/Updater.app"
+    sign "$FW"
+  fi
   codesign --force --options runtime --timestamp \
     --entitlements "$ROOT/scripts/Nucleus.entitlements" \
     --sign "$SIGN_IDENTITY" "$APP"

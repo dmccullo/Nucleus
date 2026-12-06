@@ -16,7 +16,9 @@ let package = Package(
     ],
     dependencies: [
         // Terminal emulator for the integrated terminal panel (MIT licence).
-        .package(url: "https://github.com/migueldeicaza/SwiftTerm", from: "1.2.0")
+        .package(url: "https://github.com/migueldeicaza/SwiftTerm", from: "1.2.0"),
+        // Automatic updates from the appcast on GitHub (MIT licence).
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0")
     ],
     targets: [
         // Pure Swift + Foundation: settings, themes, grammars, highlighting, git, commands.
@@ -27,7 +29,8 @@ let package = Package(
             name: "NucleusApp",
             dependencies: [
                 "NucleusCore",
-                .product(name: "SwiftTerm", package: "SwiftTerm")
+                .product(name: "SwiftTerm", package: "SwiftTerm"),
+                .product(name: "Sparkle", package: "Sparkle")
             ]
         ),
         .testTarget(

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sparkle update feed for Nucleus. scripts/release.sh adds a new <item> for each
+     release; installed copies of Nucleus check this file once a day. -->
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Nucleus</title>
+    <link>https://github.com/dmccullo/Nucleus</link>
+    <description>Updates for Nucleus</description>
+    <language>en</language>
+    <!-- releases -->
+  </channel>
+</rss>

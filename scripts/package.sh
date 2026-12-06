@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packages dist/Nucleus.app for download: a drag-to-Applications DMG and a ZIP.
-# Run scripts/bundle.sh first. Notarizes when NOTARY_* variables are set.
+# Run scripts/bundle.sh first. Notarizes when NOTARY_PROFILE is set.
 # Usage: scripts/package.sh <version>
 set -euo pipefail
 
@@ -25,10 +25,10 @@ if [ "$SIGN_IDENTITY" != "-" ]; then
   codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
 fi
 
-# Notarize (needs an Apple Developer account; see docs/RELEASING.md).
-if [ -n "${NOTARY_APPLE_ID:-}" ] && [ -n "${NOTARY_TEAM_ID:-}" ] && [ -n "${NOTARY_PASSWORD:-}" ]; then
-  xcrun notarytool submit "$DMG" \
-    --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" --wait
+# Notarize with Apple. NOTARY_PROFILE names credentials saved in the keychain with
+# `xcrun notarytool store-credentials` (see docs/RELEASING.md).
+if [ -n "${NOTARY_PROFILE:-}" ]; then
+  xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
   xcrun stapler staple "$DMG"
   xcrun stapler staple "$APP"
 fi
