@@ -76,4 +76,4 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - [x] A terminal that opens at the bottom or the left (your choice), running commands from the folder of the file being edited — SwiftTerm panel, ⌃`
 - [x] A quick way to test a Python or Rust file — Run File (⌘R) saves and runs the file in the terminal
 - [ ] I will keep thinking as I use this.
-- [ ] WE need to add a build for MacOS so people not comfortable with Downloadin and compiling can use! — built locally and published to GitHub Releases by `scripts/release.sh` (Developer ID signed, notarized), with Sparkle auto-updates; waiting for one-time setup and the first release (docs/RELEASING.md)
+- [x] WE need to add a build for MacOS so people not comfortable with Downloadin and compiling can use! — Nucleus 0.1.0 is on GitHub Releases: signed with Developer ID, notarized, with Sparkle auto-updates (`scripts/release.sh`, docs/RELEASING.md)
