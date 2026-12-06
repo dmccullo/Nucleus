@@ -29,7 +29,10 @@ else
 fi
 
 # Update feed + the public half of the update-signing key (scripts/setup-sparkle-keys.sh).
-SPARKLE_KEY="$(tr -d '[:space:]' < "$ROOT/scripts/sparkle-public-key.txt" 2>/dev/null || true)"
+SPARKLE_KEY=""
+if [ -f "$ROOT/scripts/sparkle-public-key.txt" ]; then
+  SPARKLE_KEY="$(tr -d '[:space:]' < "$ROOT/scripts/sparkle-public-key.txt")"
+fi
 SPARKLE_PLIST=""
 if [ -n "$SPARKLE_KEY" ]; then
   SPARKLE_PLIST="  <key>SUFeedURL</key><string>https://raw.githubusercontent.com/dmccullo/Nucleus/main/appcast.xml</string>
