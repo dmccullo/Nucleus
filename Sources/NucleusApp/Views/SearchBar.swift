@@ -8,20 +8,25 @@ import NucleusCore
 /// drop-down (`SearchResultsPanel`) over the editor.
 struct SearchBarField: View {
     @EnvironmentObject private var ws: Workspace
-    @FocusState private var focused: Bool
+    @State private var focused = false
 
     var body: some View {
         let theme = ws.theme
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField("Search files and commands", text: $ws.searchQuery)
-                .textFieldStyle(.plain)
-                .focused($focused)
-                .onSubmit { ws.runSearchSelection() }
-                .onKeyPress(.downArrow) { ws.moveSearchSelection(1); return .handled }
-                .onKeyPress(.upArrow) { ws.moveSearchSelection(-1); return .handled }
-                .onKeyPress(.escape) { ws.closeSearch(); focused = false; return .handled }
+            ToolbarSearchTextField(
+                text: $ws.searchQuery,
+                focusRequest: ws.searchFocusRequest,
+                onFocus: {
+                    focused = true
+                    if ws.palette == nil { ws.openSearch(.files) }
+                },
+                onBlur: { focused = false },
+                onMove: { ws.moveSearchSelection($0) },
+                onSubmit: { ws.runSearchSelection() },
+                onEscape: { ws.closeSearch() }
+            )
             if !focused && ws.searchQuery.isEmpty {
                 Text("⌘P")
                     .font(.caption.monospaced())
@@ -33,18 +38,98 @@ struct SearchBarField: View {
         .background(Color(hex: theme.ui.background).opacity(0.9), in: RoundedRectangle(cornerRadius: 7))
         .overlay(RoundedRectangle(cornerRadius: 7)
             .stroke(focused ? Color(hex: theme.ui.accent) : Color(hex: theme.ui.border), lineWidth: focused ? 1.5 : 1))
-        .contentShape(Rectangle())
-        .onTapGesture { focused = true }
-        .onChange(of: focused) { _, isFocused in
-            if isFocused && ws.palette == nil { ws.openSearch(.files) }
-        }
         .onChange(of: ws.searchQuery) { _, query in
             ws.searchSelection = 0
             if focused && ws.palette == nil { ws.openSearch(query.hasPrefix(">") ? .commands : .files) }
         }
-        .onChange(of: ws.searchFocusRequest) { _, _ in focused = true }
-        .onChange(of: ws.palette) { _, mode in if mode == nil { focused = false } }
         .help("Search files and commands (⌘P) · commands (⇧⌘P) · go to line (⌃G)")
+    }
+}
+
+/// An AppKit text field for the title bar. SwiftUI's `@FocusState` isn't reliable for
+/// toolbar items on macOS, so a click into a SwiftUI field never opened the drop-down;
+/// this field reports focus itself and handles ↑ ↓ Return and Esc.
+struct ToolbarSearchTextField: NSViewRepresentable {
+    @Binding var text: String
+    var focusRequest: Int
+    var onFocus: () -> Void
+    var onBlur: () -> Void
+    var onMove: (Int) -> Void
+    var onSubmit: () -> Void
+    var onEscape: () -> Void
+
+    final class Field: NSTextField {
+        var onFocus: (() -> Void)?
+        override func becomeFirstResponder() -> Bool {
+            let became = super.becomeFirstResponder()
+            if became { onFocus?() }
+            return became
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var parent: ToolbarSearchTextField
+        var lastFocusRequest: Int
+        init(_ parent: ToolbarSearchTextField) {
+            self.parent = parent
+            self.lastFocusRequest = parent.focusRequest
+        }
+
+        func controlTextDidChange(_ note: Notification) {
+            guard let field = note.object as? NSTextField else { return }
+            if parent.text != field.stringValue { parent.text = field.stringValue }
+        }
+
+        func controlTextDidEndEditing(_ note: Notification) { parent.onBlur() }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            switch selector {
+            case #selector(NSResponder.moveDown(_:)): parent.onMove(1); return true
+            case #selector(NSResponder.moveUp(_:)): parent.onMove(-1); return true
+            case #selector(NSResponder.insertNewline(_:)): parent.onSubmit(); return true
+            case #selector(NSResponder.cancelOperation(_:)): parent.onEscape(); return true
+            default: return false
+            }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> Field {
+        let field = Field()
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.placeholderString = "Search files and commands"
+        field.font = .systemFont(ofSize: NSFont.systemFontSize)
+        field.lineBreakMode = .byTruncatingTail
+        field.cell?.isScrollable = true
+        field.cell?.wraps = false
+        field.delegate = context.coordinator
+        field.onFocus = { [weak coordinator = context.coordinator] in coordinator?.parent.onFocus() }
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateNSView(_ field: Field, context: Context) {
+        context.coordinator.parent = self
+        if field.stringValue != text {
+            field.stringValue = text
+            // Keep the caret after a ">" or ":" that ⇧⌘P / ⌃G typed in.
+            if let editor = field.currentEditor() {
+                editor.selectedRange = NSRange(location: (text as NSString).length, length: 0)
+            }
+        }
+        if context.coordinator.lastFocusRequest != focusRequest {
+            context.coordinator.lastFocusRequest = focusRequest
+            DispatchQueue.main.async {
+                guard let window = field.window else { return }
+                if field.currentEditor() == nil { window.makeFirstResponder(field) }
+                if let editor = field.currentEditor() {
+                    editor.selectedRange = NSRange(location: (field.stringValue as NSString).length, length: 0)
+                }
+            }
+        }
     }
 }
 

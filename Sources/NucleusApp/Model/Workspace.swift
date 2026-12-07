@@ -66,6 +66,12 @@ final class Workspace: ObservableObject {
     @Published var searchSelection = 0
     /// Bumped to ask the search field to take keyboard focus.
     @Published var searchFocusRequest = 0
+    /// Set to a tab's id to start renaming it in place (an unsaved tab with ⇧⌘R).
+    @Published var renameTabRequest: TabRenameRequest?
+    struct TabRenameRequest: Equatable {
+        let tab: UUID
+        let token = UUID()
+    }
     /// Most recently opened files, newest first (remembered between launches).
     @Published private(set) var recentFiles: [URL] = []
     /// The file or folder last selected in the tree (file commands act on it).

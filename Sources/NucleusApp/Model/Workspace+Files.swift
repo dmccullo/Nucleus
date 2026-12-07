@@ -59,6 +59,10 @@ extension Workspace {
     }
 
     func promptRename(_ target: URL? = nil) {
+        if target == nil, treeSelection == nil, let doc = activeDocument, doc.url == nil {
+            renameTabRequest = TabRenameRequest(tab: doc.id)
+            return
+        }
         guard let url = (target ?? fileCommandTarget)?.standardizedFileURL else {
             notify("Select a file or folder in the tree to rename it.", .info)
             return
@@ -133,6 +137,20 @@ extension Workspace {
         refreshTree()
         refreshGit()
         if !isFolder { openFile(url) }
+        return nil
+    }
+
+    /// Renames a tab: the file on disk for a saved tab, or just the tab's name for an
+    /// unsaved one (that name is then offered when it's first saved). Returns a problem or nil.
+    @discardableResult
+    func renameTab(_ doc: EditorDocument, to rawName: String) -> String? {
+        let name = rawName.trimmingCharacters(in: .whitespaces)
+        if name.isEmpty || name == doc.displayName { return nil }
+        if let url = doc.url { return rename(url.standardizedFileURL, to: name) }
+        if let problem = validate(name, allowSubfolders: false) { return problem }
+        doc.untitledName = name
+        doc.grammar = GrammarRegistry.shared.grammar(forFileName: name)
+        doc.controller?.setGrammar(doc.grammar)
         return nil
     }
 

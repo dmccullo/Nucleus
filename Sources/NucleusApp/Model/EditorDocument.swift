@@ -12,6 +12,8 @@ final class EditorDocument: ObservableObject, Identifiable {
     @Published var isDirty = false
     @Published var lineChanges: [LineChange] = []
     @Published var grammar: Grammar?
+    /// The name given to an unsaved tab (renamed from its tab); used when it's first saved.
+    @Published var untitledName: String?
     var text: String
 
     /// Created lazily the first time the tab is shown; kept alive so undo history,
@@ -24,7 +26,7 @@ final class EditorDocument: ObservableObject, Identifiable {
         self.grammar = url.flatMap { GrammarRegistry.shared.grammar(forFileName: $0.lastPathComponent) }
     }
 
-    var displayName: String { url?.lastPathComponent ?? "untitled" }
+    var displayName: String { url?.lastPathComponent ?? untitledName ?? "untitled" }
     var languageName: String { grammar?.name ?? "Plain Text" }
 
     static func open(_ url: URL) throws -> EditorDocument {
