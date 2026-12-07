@@ -75,8 +75,9 @@ Atom's main weakness was Electron: slow start-up, heavy memory use, and typing t
 - [x] A help file (shortcuts, themes, connecting GitHub…) — docs/HELP.md, shipped in the app under Help → Nucleus Help (⇧⌘/)
 - [x] A terminal that opens at the bottom or the left (your choice), running commands from the folder of the file being edited — SwiftTerm panel, ⌃`
 - [x] A quick way to test a Python or Rust file — Run File (⌘R) saves and runs the file in the terminal
-- [ ] File management: add a directory, rename directories and files, add a file — in the File menu and the tree's right-click menu with shortcuts (⌥⌘N new file in folder, ⇧⌘N new folder, ⇧⌘R rename, ⌥⌘⌫ move to Trash); waiting for your rebuild to confirm
-- [ ] The command palette as a small search field at the top that drops down results over your work, showing recent files and common tasks before you type; waiting for your rebuild to confirm
-- [ ] A + to open new tabs (⌘T); waiting for your rebuild to confirm
+- [x] File management: add a directory, rename directories and files, add a file — in the File menu and the tree's right-click menu with shortcuts (⌥⌘N new file in folder, ⇧⌘N new folder, ⇧⌘R rename, ⌥⌘⌫ move to Trash)
+- [x] The command palette as a small search field at the top that drops down results over your work, showing recent files and common tasks before you type — files matched in the background, matched letters highlighted, files or commands listed first by best match
+- [x] A + to open new tabs (⌘T); click a tab's name to rename it (an unsaved tab asks where to save, a saved file is renamed and saved)
+- [x] Groovy Cool theme added from issue #1
 - [ ] I will keep thinking as I use this.
 - [x] WE need to add a build for MacOS so people not comfortable with Downloadin and compiling can use! — Nucleus 0.1.0 is on GitHub Releases: signed with Developer ID, notarized, with Sparkle auto-updates (`scripts/release.sh`, docs/RELEASING.md)
