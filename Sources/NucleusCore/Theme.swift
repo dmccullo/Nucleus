@@ -133,12 +133,12 @@ public extension Theme {
         ui: .init(
             background: "#21657D", foreground: "#DFD6CE", sidebar: "#007C99",
             gutter: "#318891", gutterText: "#F16122", selection: "#328893",
-            currentLine: "#00A0D9", cursor: "#F27A38", tabActive: "#F16122",
+            currentLine: "#1A5870", cursor: "#F27A38", tabActive: "#F16122",
             tabInactive: "#105981", border: "#0E1F21", accent: "#F16122",
             gitAdded: "#7FD1B9", gitModified: "#F2C46D", gitDeleted: "#F07B6B"
         ),
         syntax: [
-            "keyword": "#F4924A", "string": "#8ED8C8", "comment": "#5F8884",
+            "keyword": "#F4924A", "string": "#8ED8C8", "comment": "#A6D0C3",
             "number": "#F6C177", "type": "#7FCFE0", "function": "#F2D6A2",
             "constant": "#F6C177", "operator": "#E8A87C", "tag": "#F4924A",
             "attribute": "#F6C177", "variable": "#F4A6A6", "punctuation": "#C9BBA4"
