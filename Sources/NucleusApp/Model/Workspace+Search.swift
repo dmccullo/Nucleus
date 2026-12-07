@@ -119,20 +119,24 @@ extension Workspace {
             return
         }
 
-        let cmds = commandItems(matching: query, limit: 6)
+        let matchedCommands = commandMatches(query)
+        let cmds = matchedCommands.prefix(6).map(commandItem)
+        let bestCommand = matchedCommands.first.flatMap { FuzzyMatch.score(query, in: $0.title) }
         let index = fileIndex()
         searchTask = Task { [weak self] in
             let matches = await Task.detached(priority: .userInitiated) {
-                Self.topFiles(in: index, matching: query, limit: 8)
+                Self.topFiles(in: index, matching: query, limit: 6)
             }.value
             guard !Task.isCancelled, let self,
                   self.searchQuery.trimmingCharacters(in: .whitespaces) == query else { return }
-            var sections: [SearchSection] = []
-            if !matches.isEmpty {
-                sections.append(SearchSection(title: "Files", items: matches.map { self.fileItem($0.url, relative: $0.relativePath) }))
-            }
-            if !cmds.isEmpty { sections.append(SearchSection(title: "Commands", items: cmds)) }
-            self.setSearchSections(sections)
+            let files = SearchSection(title: "Files",
+                                      items: matches.map { self.fileItem($0.entry.url, relative: $0.entry.relativePath) })
+            let commands = SearchSection(title: "Commands", items: Array(cmds))
+            // Whichever kind matches the query better goes first, so "new file" or
+            // "toggle" leads with commands and "readme" leads with files.
+            let commandsFirst = (bestCommand ?? Int.min) >= (matches.first?.score ?? Int.min)
+            let ordered = commandsFirst ? [commands, files] : [files, commands]
+            self.setSearchSections(ordered.filter { !$0.items.isEmpty })
         }
     }
 
@@ -152,20 +156,23 @@ extension Workspace {
     }
 
     /// The best `limit` files for `query`, matching on the path inside the project.
+    /// A file name match counts for more than a match spread across the folder path.
     nonisolated private static func topFiles(in index: [SearchFileEntry], matching query: String,
-                                             limit: Int) -> [SearchFileEntry] {
-        var scored: [(SearchFileEntry, Int)] = []
+                                             limit: Int) -> [(entry: SearchFileEntry, score: Int)] {
+        var scored: [(entry: SearchFileEntry, score: Int)] = []
         for (n, entry) in index.enumerated() {
             if n % 2048 == 0 && Task.isCancelled { return [] }
-            if let score = FuzzyMatch.score(query, in: entry.relativePath) { scored.append((entry, score)) }
+            guard let pathScore = FuzzyMatch.score(query, in: entry.relativePath) else { continue }
+            let nameScore = FuzzyMatch.score(query, in: entry.url.lastPathComponent) ?? Int.min
+            scored.append((entry, max(pathScore, nameScore)))
         }
-        return scored.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0)
+        return Array(scored.sorted { $0.score > $1.score }.prefix(limit))
     }
 
     var searchHint: String {
         if searchQuery.hasPrefix(":") { return "Type a line number, then Return" }
         if searchQuery.hasPrefix(">") { return "Commands · Return to run · Esc to close" }
-        return "Type to find files and commands · “>” commands only · “:” go to line"
+        return "Tip: start with “>” for commands only (⇧⌘P) · “:” to go to a line (⌃G)"
     }
 
     func moveSearchSelection(_ delta: Int) {
@@ -207,10 +214,12 @@ extension Workspace {
     }
 
     private func commandItems(matching text: String, limit: Int) -> [SearchItem] {
+        commandMatches(text).prefix(limit).map(commandItem)
+    }
+
+    private func commandMatches(_ text: String) -> [EditorCommand] {
         // The palette's own commands would just reopen it.
         commands.search(text)
             .filter { !["command-palette:toggle", "fuzzy-finder:toggle-file-finder"].contains($0.id) || text.isEmpty }
-            .prefix(limit)
-            .map(commandItem)
     }
 }

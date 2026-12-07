@@ -16,7 +16,7 @@ Nucleus needs a Mac with Apple silicon and macOS 14 Sonoma or later.
 
 1. **Open a project.** Press **⌘O** and choose a folder. It appears in the tree on the left. Press ⌘O again to add more folders; each one gets its own group.
 2. **Open files.** Click a file in the tree, or use the search bar.
-3. **The search bar** sits at the top of the window. Click it or press **⌘P**, and a list drops down over your work: before you type, your **recent files** and **common tasks**; as you type, matching **files** and **commands**. Use ↑ ↓ and Return to pick one, Esc to close. Start with **>** for commands only (**⇧⌘P** does this for you) or **:** to go to a line (**⌃G**, e.g. `:42`).
+3. **The search bar** sits at the top of the window. Click it or press **⌘P**, and a list drops down over your work: before you type, your **recent files** and **common tasks**; as you type, matching **files** and **commands**, with whichever matches better listed first (so `new folder` leads with the command and `readme` with the file). Use ↑ ↓ and Return to pick one, Esc to close. Start with **>** for commands only (**⇧⌘P** does this for you) or **:** to go to a line (**⌃G**, e.g. `:42`).
 4. **New tabs:** click **+** after the last tab, or press **⌘T**. To name a tab, click the
    name of the tab you're on (or double-click any tab, or right-click → **Rename…**). For a
    saved file this renames the file on disk; for an untitled tab it sets the name that
