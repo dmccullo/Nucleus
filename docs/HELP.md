@@ -141,7 +141,7 @@ The tools need to be installed: for example Python from python.org or Homebrew, 
 - **Command palette:** press **⇧⌘P**, type `theme`, and pick one, such as **Theme: Desert Night**.
 - **config.json:** set `"theme": "Desert Night"` and save.
 
-Built-in themes: **One Dark**, **One Light**, **Midnight**, **Desert Motel** (teal and orange on sand) and **Desert Night** (its dark version).
+Built-in themes: **One Dark**, **One Light**, **Midnight**, **Desert Motel** (teal and orange on sand) **Desert Night** (its dark version) and **Groovy Cool** (ocean teal with tangerine, from the community).
 
 ### Make your own theme
 
