@@ -19,9 +19,10 @@ Nucleus needs a Mac with Apple silicon and macOS 14 Sonoma or later.
 3. **The search bar** sits at the top of the window. Click it or press **⌘P**, and a list drops down over your work: before you type, your **recent files** and **common tasks**; as you type, matching **files** and **commands**, with whichever matches better listed first (so `new folder` leads with the command and `readme` with the file). Use ↑ ↓ and Return to pick one, Esc to close. Start with **>** for commands only (**⇧⌘P** does this for you) or **:** to go to a line (**⌃G**, e.g. `:42`).
 4. **New tabs:** click **+** after the last tab, or press **⌘T**. To name a tab, click the
    name of the tab you're on (or double-click any tab, or right-click → **Rename…**). For a
-   saved file this renames the file on disk; for an untitled tab it sets the name that
-   Save offers, and picks the language from the extension (call it `notes.md` and it
-   highlights as Markdown straight away).
+   saved file this renames the file on disk and saves any changes; for an untitled tab it
+   asks where to save it, with your name filled in (starting in the folder selected in the
+   tree, or the project folder). The language follows the extension, so `notes.md`
+   highlights as Markdown straight away.
 
 Nucleus remembers your folders between launches. The folder holding the file you're editing is highlighted in the tree, and that file is revealed and selected. To remove a folder from the tree, hover over its name and click **✕**. This only removes it from the tree; nothing is deleted.
 

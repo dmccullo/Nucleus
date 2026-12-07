@@ -397,11 +397,12 @@ final class Workspace: ObservableObject {
         write(doc, to: nil)
     }
 
-    func saveAs(_ doc: EditorDocument? = nil) {
+    /// Asks where to save. `folder` is where the panel starts (else the project folder).
+    func saveAs(_ doc: EditorDocument? = nil, in folder: URL? = nil) {
         guard let doc = doc ?? activeDocument else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = doc.displayName
-        if let root = rootURL { panel.directoryURL = root }
+        if let start = folder ?? rootURL { panel.directoryURL = start }
         guard panel.runModal() == .OK, let url = panel.url else { return }
         write(doc, to: url)
         refreshTree()

@@ -140,17 +140,28 @@ extension Workspace {
         return nil
     }
 
-    /// Renames a tab: the file on disk for a saved tab, or just the tab's name for an
-    /// unsaved one (that name is then offered when it's first saved). Returns a problem or nil.
+    /// Renames a tab. A saved file is renamed on disk and its changes saved; an unsaved
+    /// tab takes the name and asks where to save it. Returns a problem or nil.
     @discardableResult
     func renameTab(_ doc: EditorDocument, to rawName: String) -> String? {
         let name = rawName.trimmingCharacters(in: .whitespaces)
-        if name.isEmpty || name == doc.displayName { return nil }
-        if let url = doc.url { return rename(url.standardizedFileURL, to: name) }
+        if name.isEmpty { return nil }
+        if let url = doc.url {
+            if name != doc.displayName, let problem = rename(url.standardizedFileURL, to: name) {
+                return problem
+            }
+            if doc.isDirty { save(doc) }
+            return nil
+        }
         if let problem = validate(name, allowSubfolders: false) { return problem }
         doc.untitledName = name
         doc.grammar = GrammarRegistry.shared.grammar(forFileName: name)
         doc.controller?.setGrammar(doc.grammar)
+        // Let the tab's text field finish editing before the save panel opens.
+        DispatchQueue.main.async { [weak self, weak doc] in
+            guard let self, let doc, doc.url == nil else { return }
+            self.saveAs(doc, in: self.folder(for: self.treeSelection))
+        }
         return nil
     }
 
