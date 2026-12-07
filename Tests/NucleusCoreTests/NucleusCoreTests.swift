@@ -73,6 +73,14 @@ final class GitParserTests: XCTestCase {
 }
 
 final class FuzzyMatchTests: XCTestCase {
+    func testMatchedIndicesPrefersSubstring() {
+        XCTAssertEqual(FuzzyMatch.matchedIndices("file", in: "File: New File"), [0, 1, 2, 3])
+        XCTAssertEqual(FuzzyMatch.matchedIndices("ts", in: "test.sh"), [0, 2])
+        XCTAssertEqual(FuzzyMatch.matchedIndices("sh", in: "test.sh"), [5, 6])
+        XCTAssertNil(FuzzyMatch.matchedIndices("xyz", in: "test.sh"))
+        XCTAssertEqual(FuzzyMatch.matchedIndices("", in: "test.sh"), [])
+    }
+
     func testSubsequenceAndRanking() {
         XCTAssertNotNil(FuzzyMatch.score("tgsb", in: "Tree View: Toggle Sidebar"))
         XCTAssertNil(FuzzyMatch.score("xyz", in: "Toggle Sidebar"))

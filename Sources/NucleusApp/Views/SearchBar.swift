@@ -8,6 +8,7 @@ import NucleusCore
 /// drop-down (`SearchResultsPanel`) over the editor.
 struct SearchBarField: View {
     @EnvironmentObject private var ws: Workspace
+    @ObservedObject var search: SearchState
     @State private var focused = false
 
     var body: some View {
@@ -16,7 +17,7 @@ struct SearchBarField: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
             ToolbarSearchTextField(
-                text: $ws.searchQuery,
+                text: $search.query,
                 focusRequest: ws.searchFocusRequest,
                 onFocus: {
                     focused = true
@@ -27,7 +28,7 @@ struct SearchBarField: View {
                 onSubmit: { ws.runSearchSelection() },
                 onEscape: { ws.closeSearch() }
             )
-            if !focused && ws.searchQuery.isEmpty {
+            if !focused && search.query.isEmpty {
                 Text("⌘P")
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
@@ -38,8 +39,7 @@ struct SearchBarField: View {
         .background(Color(hex: theme.ui.background).opacity(0.9), in: RoundedRectangle(cornerRadius: 7))
         .overlay(RoundedRectangle(cornerRadius: 7)
             .stroke(focused ? Color(hex: theme.ui.accent) : Color(hex: theme.ui.border), lineWidth: focused ? 1.5 : 1))
-        .onChange(of: ws.searchQuery) { _, query in
-            ws.searchSelection = 0
+        .onChange(of: search.query) { _, query in
             if focused && ws.palette == nil { ws.openSearch(query.hasPrefix(">") ? .commands : .files) }
         }
         .help("Search files and commands (⌘P) · commands (⇧⌘P) · go to line (⌃G)")
@@ -137,39 +137,37 @@ struct ToolbarSearchTextField: NSViewRepresentable {
 /// files and common tasks before anything is typed.
 struct SearchResultsPanel: View {
     @EnvironmentObject private var ws: Workspace
+    @ObservedObject var search: SearchState
 
     var body: some View {
         let theme = ws.theme
-        let sections = ws.searchSections
+        let sections = search.sections
         let offsets = sectionOffsets(sections)
+        let matchText = search.matchText
         VStack(alignment: .leading, spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    VStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(sections.enumerated()), id: \.element.id) { sectionIndex, section in
-                            Section {
-                                if section.items.isEmpty {
-                                    Text(emptyMessage)
-                                        .foregroundStyle(.secondary)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 8)
-                                }
-                                ForEach(Array(section.items.enumerated()), id: \.element.id) { i, item in
-                                    let index = offsets[sectionIndex] + i
-                                    row(item, isSelected: index == ws.searchSelection, theme: theme)
-                                        .id(index)
-                                        .onTapGesture { ws.run(item) }
-                                        .onHover { if $0 { ws.searchSelection = index } }
-                                }
-                            } header: {
-                                Text(section.title.uppercased())
-                                    .font(.caption2.weight(.semibold))
+                            Text(section.title.uppercased())
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.top, 8)
+                                .padding(.bottom, 3)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if section.items.isEmpty {
+                                Text(emptyMessage)
                                     .foregroundStyle(.secondary)
                                     .padding(.horizontal, 12)
-                                    .padding(.top, 8)
-                                    .padding(.bottom, 3)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(.regularMaterial)
+                                    .padding(.vertical, 8)
+                            }
+                            ForEach(Array(section.items.enumerated()), id: \.element.id) { i, item in
+                                let index = offsets[sectionIndex] + i
+                                row(item, matchText: matchText, isSelected: index == search.selection, theme: theme)
+                                    .id(index)
+                                    .onTapGesture { ws.run(item) }
+                                    .onHover { if $0 { search.selection = index } }
                             }
                         }
                         if sections.isEmpty {
@@ -182,7 +180,7 @@ struct SearchResultsPanel: View {
                 }
                 .frame(maxHeight: 420)
                 .fixedSize(horizontal: false, vertical: true)
-                .onChange(of: ws.searchSelection) { _, index in proxy.scrollTo(index) }
+                .onChange(of: search.selection) { _, index in proxy.scrollTo(index) }
             }
             Divider()
             Text(ws.searchHint)
@@ -198,7 +196,7 @@ struct SearchResultsPanel: View {
     }
 
     private var emptyMessage: String {
-        if ws.searchQuery.hasPrefix(":") {
+        if search.query.hasPrefix(":") {
             return ws.activeController == nil ? "Open a file first" : "Type a line number"
         }
         return "No matches"
@@ -214,13 +212,31 @@ struct SearchResultsPanel: View {
         return offsets
     }
 
-    private func row(_ item: SearchItem, isSelected: Bool, theme: Theme) -> some View {
+    /// The title with the letters that match the query in the accent colour.
+    private func highlighted(_ title: String, matchText: String, theme: Theme) -> Text {
+        guard !matchText.isEmpty, let indices = FuzzyMatch.matchedIndices(matchText, in: title) else {
+            return Text(title)
+        }
+        let hits = Set(indices)
+        var result = AttributedString()
+        for (i, ch) in title.enumerated() {
+            var piece = AttributedString(String(ch))
+            if hits.contains(i) {
+                piece.foregroundColor = Color(hex: theme.ui.accent)
+                piece.inlinePresentationIntent = .stronglyEmphasized
+            }
+            result += piece
+        }
+        return Text(result)
+    }
+
+    private func row(_ item: SearchItem, matchText: String, isSelected: Bool, theme: Theme) -> some View {
         HStack(spacing: 10) {
             Image(systemName: item.icon)
                 .foregroundStyle(.secondary)
                 .frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.title).lineLimit(1)
+                highlighted(item.title, matchText: matchText, theme: theme).lineLimit(1)
                 if let subtitle = item.subtitle {
                     Text(subtitle)
                         .font(.caption)

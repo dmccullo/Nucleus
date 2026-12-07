@@ -49,7 +49,7 @@ enum PaletteMode: Equatable {
 @MainActor
 final class Workspace: ObservableObject {
     /// Every folder open in the project tree, in the order they were added.
-    @Published var roots: [ProjectRoot] = []
+    @Published var roots: [ProjectRoot] = [] { didSet { searchFileIndex = nil } }
     /// The folder the user last picked in the tree; used when no file is active.
     @Published var focusedRootURL: URL? = nil
     /// Git state per project folder (keyed by the folder's URL).
@@ -62,8 +62,21 @@ final class Workspace: ObservableObject {
     @Published var showGitPanel = false
     /// The search bar's drop-down is open (and in which starting mode).
     @Published var palette: PaletteMode? = nil
-    @Published var searchQuery = ""
-    @Published var searchSelection = 0
+    /// Typing in the search bar changes only this object, so a keystroke redraws the
+    /// search field and its drop-down, not the whole window.
+    let search = SearchState()
+    var searchQuery: String {
+        get { search.query }
+        set { search.query = newValue }
+    }
+    var searchSelection: Int {
+        get { search.selection }
+        set { search.selection = newValue }
+    }
+    /// Every file in the project folders, flattened once for the search bar
+    /// (rebuilt when the folders or the tree change).
+    var searchFileIndex: [SearchFileEntry]?
+    var searchTask: Task<Void, Never>?
     /// Bumped to ask the search field to take keyboard focus.
     @Published var searchFocusRequest = 0
     /// Set to a tab's id to start renaming it in place (an unsaved tab with ⇧⌘R).
@@ -107,6 +120,7 @@ final class Workspace: ObservableObject {
         settings = SettingsStore.load()
         themes = ThemeStore.all()
         registerBuiltInCommands()
+        search.onQueryChange = { [weak self] in self?.updateSearchResults() }
     }
 
     /// Called once the window is on screen.

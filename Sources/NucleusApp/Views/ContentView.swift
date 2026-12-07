@@ -46,7 +46,7 @@ struct ContentView: View {
         .background(Color(hex: theme.ui.background))
         .overlay { if ws.palette != nil { searchOverlay } }
         .toolbar {
-            ToolbarItem(placement: .principal) { SearchBarField() }
+            ToolbarItem(placement: .principal) { SearchBarField(search: ws.search) }
         }
         .sheet(item: $ws.namePrompt) { prompt in
             NamePromptView(prompt: prompt)
@@ -83,7 +83,7 @@ struct ContentView: View {
             Color.black.opacity(0.12)
                 .contentShape(Rectangle())
                 .onTapGesture { ws.closeSearch() }
-            SearchResultsPanel()
+            SearchResultsPanel(search: ws.search)
                 .padding(.top, 6)
         }
     }
