@@ -15,8 +15,9 @@ Nucleus needs a Mac with Apple silicon and macOS 14 Sonoma or later.
 ## Getting started
 
 1. **Open a project.** Press **⌘O** and choose a folder. It appears in the tree on the left. Press ⌘O again to add more folders; each one gets its own group.
-2. **Open files.** Click a file in the tree, or press **⌘P** and type part of its name.
-3. **Find any command.** Press **⇧⌘P** and start typing. Every action in Nucleus is listed there, including commands added by packages.
+2. **Open files.** Click a file in the tree, or use the search bar.
+3. **The search bar** sits at the top of the window. Click it or press **⌘P**, and a list drops down over your work: before you type, your **recent files** and **common tasks**; as you type, matching **files** and **commands**. Use ↑ ↓ and Return to pick one, Esc to close. Start with **>** for commands only (**⇧⌘P** does this for you) or **:** to go to a line (**⌃G**, e.g. `:42`).
+4. **New tabs:** click **+** after the last tab, or press **⌘T**.
 
 Nucleus remembers your folders between launches. The folder holding the file you're editing is highlighted in the tree, and that file is revealed and selected. To remove a folder from the tree, hover over its name and click **✕**. This only removes it from the tree; nothing is deleted.
 
@@ -26,7 +27,8 @@ Nucleus remembers your folders between launches. The folder holding the file you
 
 | Action | Shortcut |
 | --- | --- |
-| New file | ⌘N |
+| New file (untitled tab) | ⌘N |
+| New tab | ⌘T |
 | Open folder or file | ⌘O |
 | Save | ⌘S |
 | Save as | ⇧⌘S |
@@ -38,11 +40,24 @@ Nucleus remembers your folders between launches. The folder holding the file you
 
 | Action | Shortcut |
 | --- | --- |
-| Command palette | ⇧⌘P |
-| Go to file | ⌘P |
+| Search files and commands | ⌘P |
+| Search commands only | ⇧⌘P |
 | Go to line | ⌃G |
 | Toggle tree view | ⌘\ |
 | Toggle git panel | ⌃9 |
+
+### Managing files
+
+These act on the item you last clicked in the tree, or on the current file. New items go into the selected folder (or the selected file's folder).
+
+| Action | Shortcut |
+| --- | --- |
+| New file in folder | ⌥⌘N |
+| New folder | ⇧⌘N |
+| Rename | ⇧⌘R |
+| Move to Trash | ⌥⌘⌫ |
+
+They're also in the **File** menu and when you right-click a file or folder in the tree. When naming a new file, use `/` to create folders at the same time, e.g. `src/main.rs`. Renaming a file or folder keeps its open tabs pointing at the new name. Moving to the Trash asks first, and you can restore items from the Trash.
 
 ### Editing
 

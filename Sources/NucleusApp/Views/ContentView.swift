@@ -44,7 +44,14 @@ struct ContentView: View {
             StatusBar(status: ws.status)
         }
         .background(Color(hex: theme.ui.background))
-        .overlay { if let mode = ws.palette { paletteOverlay(mode) } }
+        .overlay { if ws.palette != nil { searchOverlay } }
+        .toolbar {
+            ToolbarItem(placement: .principal) { SearchBarField() }
+        }
+        .sheet(item: $ws.namePrompt) { prompt in
+            NamePromptView(prompt: prompt)
+                .environmentObject(ws)
+        }
         .overlay(alignment: .bottomTrailing) { NoticesView().padding(.bottom, 34).padding(.trailing, 12) }
         .preferredColorScheme(theme.isDark ? .dark : .light)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
@@ -70,14 +77,14 @@ struct ContentView: View {
         }
     }
 
-    private func paletteOverlay(_ mode: PaletteMode) -> some View {
+    /// The search bar's drop-down, over a dimmed editor; click outside to close.
+    private var searchOverlay: some View {
         ZStack(alignment: .top) {
-            Color.black.opacity(0.15)
-                .ignoresSafeArea()
-                .onTapGesture { ws.palette = nil }
-            CommandPalette(mode: mode)
-                .id(mode)
-                .padding(.top, 48)
+            Color.black.opacity(0.12)
+                .contentShape(Rectangle())
+                .onTapGesture { ws.closeSearch() }
+            SearchResultsPanel()
+                .padding(.top, 6)
         }
     }
 }
@@ -196,7 +203,7 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 row("Open Folder or File…", "⌘O", "application:open")
                 row("New File", "⌘N", "application:new-file")
-                row("Command Palette", "⇧⌘P", "command-palette:toggle")
+                row("Search Files and Commands", "⌘P", "fuzzy-finder:toggle-file-finder")
                 SettingsLink {
                     rowLabel("Settings", "⌘,")
                 }

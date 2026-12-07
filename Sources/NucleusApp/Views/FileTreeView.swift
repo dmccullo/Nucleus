@@ -40,6 +40,7 @@ struct FileTreeView: View {
                     .scrollContentBackground(.hidden)
                     .onChange(of: selection) { _, url in
                         guard let url, !isDirectory(url) else { return }
+                        ws.treeSelection = url
                         ws.openFile(url)
                     }
                     .onChange(of: ws.activeID) { _, _ in revealActiveFile(proxy) }
@@ -144,9 +145,15 @@ private struct RootHeader: View {
         }
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
-        .onTapGesture { ws.focusedRootURL = root.url }
+        .onTapGesture {
+            ws.focusedRootURL = root.url
+            ws.treeSelection = root.url
+        }
         .help(root.url.path)
         .contextMenu {
+            Button("New File…") { ws.promptNewFile(in: root.url) }
+            Button("New Folder…") { ws.promptNewFolder(in: root.url) }
+            Divider()
             Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([root.url]) }
             Button("Copy Path") {
                 NSPasteboard.general.clearContents()
@@ -164,6 +171,7 @@ private struct TreeNodeView: View {
     let node: FileNode
     @Binding var expanded: Set<String>
     let badges: [String: String]
+    @EnvironmentObject private var ws: Workspace
 
     var body: some View {
         if node.isDirectory {
@@ -173,8 +181,18 @@ private struct TreeNodeView: View {
                 }
             } label: {
                 FileRow(node: node, gitBadge: nil)
+                    .background(
+                        // A clicked folder is where New File / New Folder put things.
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color(hex: ws.theme.ui.accent).opacity(ws.treeSelection == node.url ? 0.16 : 0))
+                            .padding(.horizontal, -4)
+                    )
                     .contentShape(Rectangle())
-                    .onTapGesture { let binding = isExpanded; binding.wrappedValue.toggle() }
+                    .onTapGesture {
+                        ws.treeSelection = node.url
+                        let binding = isExpanded
+                        binding.wrappedValue.toggle()
+                    }
                     .contextMenu { FileContextMenu(url: node.url) }
             }
         } else {
@@ -199,6 +217,12 @@ private struct FileContextMenu: View {
     @EnvironmentObject private var ws: Workspace
 
     var body: some View {
+        Button("New File…") { ws.promptNewFile(in: url) }
+        Button("New Folder…") { ws.promptNewFolder(in: url) }
+        Divider()
+        Button("Rename…") { ws.promptRename(url) }
+        Button("Move to Trash…") { ws.confirmMoveToTrash(url) }
+        Divider()
         Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         Button("Copy Path") { copy(url.path) }
         if let root = ws.rootURL(containing: url), url.path.hasPrefix(root.path + "/") {

@@ -13,7 +13,7 @@ Atom showed that an editor could be friendly, good-looking and endlessly hackabl
 | | |
 |---|---|
 | **Editor** | Tabs that keep undo history and scroll position, syntax highlighting for 14 languages, auto-indent, Markdown lists that continue on Enter, soft tabs, current-line highlight, soft wrap, find & replace with match case, whole word and regex with `$1` groups (⌘F / ⌥⌘F) |
-| **Navigation** | Command palette (⇧⌘P), fuzzy file finder (⌘P), go to line (⌃G), resizable tree view (⌘\\) that holds several project folders, highlights the active tab's folder and reveals its file |
+| **Navigation** | A search bar at the top (⌘P) for files and commands, with recent files and common tasks before you type; go to line (⌃G); new, rename and trash files and folders from the File menu or tree; resizable tree view (⌘\\) that holds several project folders, highlights the active tab's folder and reveals its file |
 | **Git** | Live gutter markers that diff the *unsaved* buffer against HEAD, a changes panel (⌃9), stage/unstage, commit (⌘↩), commit & push (⇧⌘↩), branch shown in the status bar, coloured file badges in the tree — per project folder |
 | **Themes** | One Dark, One Light, Midnight, Desert Motel and Desert Night built in; a gallery with live previews (Settings › Themes); a theme editor with colour pickers, delete (to the Trash) for your own themes, and *Submit to Nucleus* to share yours |
 | **Terminal** | A terminal panel at the bottom or left (⌃\`) that starts in the current file's folder, and Run File (⌘R) for Python, Rust, Swift, Go, JavaScript and more |
@@ -64,8 +64,11 @@ The full user guide — shortcuts, themes, settings, and connecting Git to GitHu
 
 | Action | Shortcut |
 |---|---|
-| Command palette | ⇧⌘P |
-| Go to file | ⌘P |
+| Search files and commands | ⌘P |
+| Search commands only | ⇧⌘P |
+| New tab | ⌘T |
+| New file in folder / new folder | ⌥⌘N / ⇧⌘N |
+| Rename / move to Trash | ⇧⌘R / ⌥⌘⌫ |
 | Go to line | ⌃G |
 | Toggle tree view | ⌘\\ |
 | Toggle git panel | ⌃9 |

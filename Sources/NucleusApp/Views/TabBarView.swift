@@ -13,6 +13,7 @@ struct TabBarView: View {
                 ForEach(ws.documents) { doc in
                     TabItem(document: doc, isActive: doc.id == ws.activeID)
                 }
+                NewTabButton()
             }
         }
         .frame(height: 34)
@@ -81,5 +82,26 @@ private struct TabItem: View {
             .opacity(hovering || isActive || document.isDirty ? 1 : 0)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// "+" after the last tab: a new, untitled tab (⌘T).
+private struct NewTabButton: View {
+    @EnvironmentObject private var ws: Workspace
+    @State private var hovering = false
+
+    var body: some View {
+        Button { ws.newFile() } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: 30, height: 26)
+                .foregroundStyle(Color(hex: ws.theme.ui.foreground).opacity(hovering ? 0.95 : 0.6))
+                .background(Color(hex: ws.theme.ui.foreground).opacity(hovering ? 0.08 : 0),
+                            in: RoundedRectangle(cornerRadius: 5))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 4)
+        .onHover { hovering = $0 }
+        .help("New Tab (⌘T)")
     }
 }

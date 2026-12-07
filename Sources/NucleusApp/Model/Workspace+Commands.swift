@@ -15,6 +15,14 @@ extension Workspace {
         // Files
         add("application:open", "⌘O") { [self] in showOpenPanel() }
         add("application:new-file", "⌘N") { [self] in newFile() }
+        add("application:new-tab", "⌘T") { [self] in newFile() }
+        add("file:new-file-in-folder", "⌥⌘N") { [self] in promptNewFile() }
+        add("file:new-folder", "⇧⌘N") { [self] in promptNewFolder() }
+        add("file:rename", "⇧⌘R") { [self] in promptRename() }
+        add("file:move-to-trash", "⌥⌘⌫") { [self] in confirmMoveToTrash() }
+        add("file:reveal-in-finder", nil) { [self] in
+            if let url = fileCommandTarget { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        }
         add("core:save", "⌘S") { [self] in save() }
         add("core:save-as", "⇧⌘S") { [self] in saveAs() }
         add("core:close-tab", "⌘W") { [self] in closeActive() }
@@ -90,7 +98,4 @@ extension Workspace {
         add("git:refresh", nil) { [self] in refreshGit(); refreshTree() }
     }
 
-    func togglePalette(_ mode: PaletteMode) {
-        palette = palette == mode ? nil : mode
-    }
 }

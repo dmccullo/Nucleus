@@ -60,7 +60,18 @@ final class Workspace: ObservableObject {
     @Published var themes: [Theme]
     @Published var showSidebar = true
     @Published var showGitPanel = false
+    /// The search bar's drop-down is open (and in which starting mode).
     @Published var palette: PaletteMode? = nil
+    @Published var searchQuery = ""
+    @Published var searchSelection = 0
+    /// Bumped to ask the search field to take keyboard focus.
+    @Published var searchFocusRequest = 0
+    /// Most recently opened files, newest first (remembered between launches).
+    @Published private(set) var recentFiles: [URL] = []
+    /// The file or folder last selected in the tree (file commands act on it).
+    @Published var treeSelection: URL? = nil
+    /// The "type a name" sheet for new file / new folder / rename.
+    @Published var namePrompt: NamePrompt? = nil
     @Published var notices: [Notice] = []
     @Published var commitMessage = ""
 
@@ -98,6 +109,7 @@ final class Workspace: ObservableObject {
         started = true
         packages.loadAll()
         restoreFolders()
+        restoreRecentFiles()
         openLaunchArguments()
     }
 
@@ -148,12 +160,27 @@ final class Workspace: ObservableObject {
         roots.removeAll { $0.url == url }
         git[url] = nil
         if focusedRootURL == url { focusedRootURL = nil }
-        saveFolders()
+        rememberFolders()
     }
 
     private static let foldersKey = "NucleusOpenFolders"
+    private static let recentFilesKey = "NucleusRecentFiles"
 
-    private func saveFolders() {
+    private func noteRecent(_ url: URL) {
+        let url = url.standardizedFileURL
+        recentFiles.removeAll { $0 == url }
+        recentFiles.insert(url, at: 0)
+        if recentFiles.count > 12 { recentFiles.removeLast(recentFiles.count - 12) }
+        UserDefaults.standard.set(recentFiles.map(\.path), forKey: Self.recentFilesKey)
+    }
+
+    private func restoreRecentFiles() {
+        let paths = UserDefaults.standard.stringArray(forKey: Self.recentFilesKey) ?? []
+        recentFiles = paths.filter { FileManager.default.fileExists(atPath: $0) }
+            .map { URL(fileURLWithPath: $0) }
+    }
+
+    func rememberFolders() {
         UserDefaults.standard.set(roots.map(\.url.path), forKey: Self.foldersKey)
     }
 
@@ -200,7 +227,7 @@ final class Workspace: ObservableObject {
         roots.append(ProjectRoot(url: url))
         if remember {
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
-            saveFolders()
+            rememberFolders()
         }
         loadTree(for: url)
         refreshGit()
@@ -238,6 +265,7 @@ final class Workspace: ObservableObject {
                 documents.append(doc)
             }
             activate(doc)
+            noteRecent(url)
         } catch {
             notify("Couldn't open \(url.lastPathComponent): \(error.localizedDescription)", .error)
         }

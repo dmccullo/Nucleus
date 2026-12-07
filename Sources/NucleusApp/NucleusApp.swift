@@ -36,6 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Needed when launched via `swift run` (no .app bundle) so the window gets focus.
         NSApp.setActivationPolicy(.regular)
+        // Nucleus has its own tabs; macOS window tabs would also claim ⌘T.
+        NSWindow.allowsAutomaticWindowTabbing = false
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -85,6 +87,13 @@ struct NucleusCommands: Commands {
         CommandGroup(replacing: .newItem) {
             Button("New File") { run("application:new-file") }
                 .keyboardShortcut("n")
+            Button("New Tab") { run("application:new-tab") }
+                .keyboardShortcut("t")
+            Button("New File in Folder…") { run("file:new-file-in-folder") }
+                .keyboardShortcut("n", modifiers: [.command, .option])
+            Button("New Folder…") { run("file:new-folder") }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            Divider()
             Button("Open…") { run("application:open") }
                 .keyboardShortcut("o")
         }
@@ -99,6 +108,12 @@ struct NucleusCommands: Commands {
                 .keyboardShortcut("w")
             Button("Close Window") { NSApp.keyWindow?.performClose(nil) }
                 .keyboardShortcut("w", modifiers: [.command, .shift])
+            Divider()
+            Button("Rename…") { run("file:rename") }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+            Button("Move to Trash…") { run("file:move-to-trash") }
+                .keyboardShortcut(.delete, modifiers: [.command, .option])
+            Button("Reveal in Finder") { run("file:reveal-in-finder") }
         }
 
         CommandGroup(replacing: .printItem) {}
@@ -140,10 +155,10 @@ struct NucleusCommands: Commands {
         }
 
         CommandMenu("Go") {
-            Button("Command Palette…") { run("command-palette:toggle") }
-                .keyboardShortcut("p", modifiers: [.command, .shift])
-            Button("Go to File…") { run("fuzzy-finder:toggle-file-finder") }
+            Button("Search Files and Commands…") { run("fuzzy-finder:toggle-file-finder") }
                 .keyboardShortcut("p")
+            Button("Commands…") { run("command-palette:toggle") }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
             Button("Go to Line…") { run("go-to-line:toggle") }
                 .keyboardShortcut("g", modifiers: .control)
             Divider()
