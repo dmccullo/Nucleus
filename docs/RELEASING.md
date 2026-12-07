@@ -35,6 +35,8 @@ You need the Apple Developer account for team **TJTJGTN329**, Xcode, and the Git
 
 ## Each release
 
+First write what's new in `docs/releases/<version>.md` (e.g. `docs/releases/0.2.0.md`) and commit it. It becomes the release notes on GitHub, which Sparkle's update window shows. Then:
+
 ```bash
 cd ~/dev/nucleus
 scripts/release.sh 0.1.0

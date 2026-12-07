@@ -63,9 +63,16 @@ rm -f "$ITEM_FILE"
 
 # --- Publish: release files first, then the appcast that points at them -------------------
 echo "==> Publishing $TAG"
+# What's new comes from docs/releases/<version>.md when it exists (shown in the update window).
+INSTALL="**Install:** download **Nucleus-$VERSION.dmg**, open it and drag Nucleus to Applications. Signed and notarized by Apple. Needs a Mac with Apple silicon and macOS 14 or later. Installed copies update themselves."
+NOTES_FILE="docs/releases/$VERSION.md"
+if [ -f "$NOTES_FILE" ]; then
+  NOTES="$(cat "$NOTES_FILE")"$'\n\n'"$INSTALL"
+else
+  NOTES="$INSTALL"
+fi
 gh release create "$TAG" "$DMG" "$ZIP" --repo "$REPO" --target main \
-  --title "Nucleus $VERSION" --generate-notes \
-  --notes "**Install:** download **Nucleus-$VERSION.dmg**, open it and drag Nucleus to Applications. Signed and notarized by Apple. Needs a Mac with Apple silicon and macOS 14 or later. Installed copies update themselves."
+  --title "Nucleus $VERSION" --notes "$NOTES"
 git add appcast.xml
 git commit --quiet -m "Release $VERSION"
 git push --quiet origin main
